@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 PETUALANGAN BTP - Media Pembelajaran SMK APHP</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            green: '#10B981',
+                            greenDark: '#047857',
+                            orange: '#F97316',
+                            orangeDark: '#C2410C',
+                            blue: '#3B82F6',
+                            yellow: '#EAB308',
+                            dark: '#1F2937'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #10B981;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #047857;
+        }
+
+        /* Isometric card hover */
+        .iso-card {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .iso-card:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Floating Cloud Animation */
+        @keyframes floatCloud {
+            0% { transform: translateX(-10%); }
+            50% { transform: translateX(110%); }
+            100% { transform: translateX(-10%); }
+        }
+        .cloud-animate-1 {
+            animation: floatCloud 50s infinite linear;
+        }
+        .cloud-animate-2 {
+            animation: floatCloud 35s infinite linear;
+            animation-delay: -15s;
+        }
+
+        /* Floating Animation for Map Nodes */
+        @keyframes nodeFloat {
+            0%, 100% { transform: translateY(0px) rotateX(15deg) rotateY(-15deg); }
+            50% { transform: translateY(-6px) rotateX(15deg) rotateY(-15deg); }
+        }
+        .node-float {
+            transform-style: preserve-3d;
+            perspective: 1000px;
+            transform: rotateX(15deg) rotateY(-15deg);
+        }
+        .node-float:hover {
+            animation: none;
+            transform: scale(1.1) rotateX(0deg) rotateY(0deg);
+        }
+
+        /* Custom Confetti & Canvas Styles */
+        #game-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Memory Card Flip Styles */
+        .memory-card {
+            perspective: 1000px;
+        }
+        .memory-card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .memory-card.flipped .memory-card-inner {
+            transform: rotateY(180deg);
+        }
+        .memory-card-front, .memory-card-back {
+            backface-visibility: hidden;
+        }
+        .memory-card-back {
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen flex flex-col overflow-x-hidden select-none">
+
+    <!-- CANVAS UNTUK EFEK PARTIKEL / CONFETTI -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HEADER / NAVIGATION BAR -->
+    <header class="bg-gradient-to-r from-brand-greenDark to-brand-green text-white shadow-md z-40 relative">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="goToHome()">
+                <div class="bg-white p-2 rounded-lg shadow text-brand-green">
+                    <i class="fa-solid fa-flask-vial text-2xl animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight flex items-center">
+                        PETUALANGAN BTP <span class="ml-2 text-xs bg-brand-orange text-white px-2 py-0.5 rounded-full uppercase">Fase E</span>
+                    </h1>
+                    <p class="text-xs opacity-90 font-medium">Pengolahan Hasil Pertanian - AgroFood Nusantara</p>
+                </div>
+            </div>
+
+            <!-- PLAYER STATS HEADER (Dinamis) -->
+            <div id="header-stats" class="hidden md:flex items-center space-x-6 bg-brand-greenDark/40 px-4 py-2 rounded-xl backdrop-blur-sm">
+                <!-- XP & Level -->
+                <div class="flex items-center space-x-2">
+                    <div class="text-brand-yellow font-bold text-sm"><i class="fa-solid fa-circle-chevron-up"></i> LV. <span id="stat-level">1</span></div>
+                    <div class="w-24 bg-emerald-950 rounded-full h-2.5 overflow-hidden border border-emerald-800">
+                        <div id="stat-xp-bar" class="bg-brand-yellow h-full" style="width: 10%"></div>
+                    </div>
+                    <span class="text-xs text-emerald-100 font-bold" id="stat-xp">10/100 XP</span>
+                </div>
+                <!-- Coins -->
+                <div class="flex items-center space-x-1.5 text-brand-yellow">
+                    <i class="fa-solid fa-coins text-lg"></i>
+                    <span class="font-bold text-sm" id="stat-coins">0</span>
+                </div>
+                <!-- Lives -->
+                <div class="flex items-center space-x-1" id="stat-lives-container">
+                    <i class="fa-solid fa-heart text-red-500 text-lg animate-bounce"></i>
+                    <i class="fa-solid fa-heart text-red-500 text-lg animate-bounce" style="animation-delay: 0.2s"></i>
+                    <i class="fa-solid fa-heart text-red-500 text-lg animate-bounce" style="animation-delay: 0.4s"></i>
+                </div>
+                <!-- Score -->
+                <div class="text-right border-l border-brand-green/30 pl-4">
+                    <div class="text-[10px] uppercase tracking-wider opacity-75">Total Skor</div>
+                    <div class="font-black text-lg text-white" id="stat-score">0000</div>
+                </div>
+            </div>
+
+            <!-- BUTTON AUDIO DAN RESET -->
+            <div class="flex items-center space-x-2">
+                <button onclick="toggleAudio()" class="p-2.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 transition" title="Aktifkan/Matikan Musik">
+                    <i id="audio-icon" class="fa-solid fa-volume-xmark text-lg"></i>
+                </button>
+                <button onclick="confirmReset()" class="p-2.5 rounded-lg bg-red-700 hover:bg-red-600 transition" title="Reset Progres Game">
+                    <i class="fa-solid fa-rotate-left text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col md:flex-row relative overflow-hidden">
+
+        <!-- SIDEBAR INFO & MINI-MAP (Left side on desktop, toggleable on mobile) -->
+        <aside class="w-full md:w-80 bg-white border-r border-slate-200 p-4 flex flex-col space-y-4 shadow-inner z-20">
+            <!-- PROFILE CARD -->
+            <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 p-4 rounded-2xl flex items-center space-x-3 shadow-sm">
+                <div class="relative">
+                    <div class="w-14 h-14 bg-brand-orange text-white rounded-2xl flex items-center justify-center text-2xl font-black shadow-md border-2 border-white">
+                        👨‍🔬
+                    </div>
+                    <div class="absolute -bottom-1 -right-1 bg-brand-green text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">SMK</div>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-800 leading-tight" id="player-profile-name">Calon Teknolog</h3>
+                    <p class="text-xs text-brand-green font-semibold" id="player-profile-badge">🥉 Explorer</p>
+                    <p class="text-[10px] text-slate-400">Fase E • Kompetensi Keahlian APHP</p>
+                </div>
+            </div>
+
+            <!-- COMPASS & CURRENT MISSION -->
+            <div class="bg-white border border-slate-200 p-4 rounded-2xl space-y-3 shadow-sm">
+                <div class="flex items-center space-x-2 text-brand-orange font-bold text-xs uppercase tracking-wider">
+                    <i class="fa-solid fa-compass animate-spin" style="animation-duration: 8s"></i>
+                    <span>Misi Aktif</span>
+                </div>
+                <div id="sidebar-mission" class="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                    <h4 class="text-sm font-bold text-slate-800" id="sidebar-mission-title">Zona 1: Pusat Pengenalan BTP</h4>
+                    <p class="text-xs text-slate-500 mt-1" id="sidebar-mission-desc">Pelajari pengertian dasar, fungsi utama, dan tujuan penggunaan BTP di industri pangan.</p>
+                </div>
+                <!-- Progress Line -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs font-bold text-slate-600">
+                        <span>Peta Eksplorasi</span>
+                        <span id="sidebar-progress-percent">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2">
+                        <div id="sidebar-progress-bar" class="bg-gradient-to-r from-brand-orange to-brand-yellow h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACHIEVEMENTS / BADGES UNLOCKED -->
+            <div class="flex-1 overflow-y-auto space-y-3 pr-1">
+                <h4 class="font-bold text-xs text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                    <span>Lencana Prestasi</span>
+                    <i class="fa-solid fa-medal text-brand-orange"></i>
+                </h4>
+                <div class="grid grid-cols-2 gap-2" id="badge-container">
+                    <!-- Badges will be generated dynamically -->
+                </div>
+            </div>
+
+            <!-- INDUSTRIAL TIPS CORNER -->
+            <div class="bg-amber-50 border border-amber-200 p-3 rounded-2xl text-xs text-amber-900 shadow-sm">
+                <div class="flex items-center space-x-2 font-bold mb-1">
+                    <i class="fa-solid fa-lightbulb text-amber-500 text-sm animate-pulse"></i>
+                    <span>Tahukah Kamu?</span>
+                </div>
+                <p id="sidebar-tip" class="italic leading-relaxed">"Setiap BTP memiliki nilai ADI (Acceptable Daily Intake), yaitu batas aman konsumsi harian tanpa menimbulkan risiko kesehatan seumur hidup."</p>
+            </div>
+        </aside>
+
+        <!-- GAME CONTAINER (Peta Interaktif / Tantangan Pembelajaran) -->
+        <section class="flex-1 relative bg-slate-900 overflow-hidden flex flex-col justify-between">
+
+            <!-- SCREEN 1: WELCOME / START SCREEN -->
+            <div id="screen-welcome" class="absolute inset-0 bg-gradient-to-tr from-brand-dark via-slate-900 to-emerald-950 z-30 flex flex-col items-center justify-center p-6 text-white text-center overflow-y-auto">
+                <div class="max-w-2xl w-full bg-slate-950/60 p-8 rounded-3xl border border-white/10 backdrop-blur-md shadow-2xl relative space-y-6">
+                    <div class="absolute -top-12 left-1/2 -translate-x-1/2 bg-gradient-to-r from-brand-orange to-brand-yellow p-4 rounded-3xl shadow-xl text-white">
+                        <i class="fa-solid fa-flask-vial text-5xl animate-bounce"></i>
+                    </div>
+                    
+                    <div class="pt-6">
+                        <h2 class="text-3xl md:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-brand-green to-brand-yellow">
+                            PETUALANGAN BTP
+                        </h2>
+                        <p class="text-sm md:text-md text-emerald-300 font-semibold tracking-wider mt-1">
+                            Media Pembelajaran Interaktif Bahan Tambahan Pangan
+                        </p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Sesuai Kurikulum Merdeka - SMK Agriteknologi Pengolahan Hasil Pertanian (APHP) Fase E</p>
+                    </div>
+
+                    <!-- STORYLINE TEXT -->
+                    <div class="p-4 bg-slate-900/80 border border-emerald-900/30 rounded-2xl text-left text-sm space-y-2 leading-relaxed">
+                        <p class="font-bold text-brand-orange flex items-center space-x-2">
+                            <i class="fa-solid fa-book-open"></i>
+                            <span>Latar Belakang Misi:</span>
+                        </p>
+                        <p class="text-slate-300">
+                            "Pabrik AgroFood Nusantara sedang mengembangkan berbagai produk pangan berkualitas. Sebagai calon ahli teknologi pangan, kamu ditugaskan mengunjungi setiap divisi untuk mempelajari penggunaan bahan tambahan pangan yang aman, tepat, dan sesuai regulasi. Setiap divisi memiliki tantangan yang harus diselesaikan sebelum melanjutkan ke divisi berikutnya."
+                        </p>
+                    </div>
+
+                    <!-- INPUT NAMA PEMAIN -->
+                    <div class="space-y-2 text-left max-w-sm mx-auto">
+                        <label for="player-name-input" class="text-xs font-semibold text-slate-300">Masukkan Nama Lengkapmu:</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user-tie absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="player-name-input" placeholder="Nama Calon Ahli..." class="w-full pl-10 pr-4 py-3 bg-slate-900 border border-emerald-950 rounded-xl focus:ring-2 focus:ring-brand-green outline-none text-white font-bold placeholder-slate-500">
+                        </div>
+                    </div>
+
+                    <!-- ACTION BUTTONS -->
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center max-w-sm mx-auto">
+                        <button onclick="startGame()" class="w-full px-8 py-4 bg-gradient-to-r from-brand-orange to-brand-yellow hover:from-brand-orangeDark hover:to-brand-orange text-white font-black rounded-xl shadow-lg hover:shadow-brand-orange/30 transform hover:-translate-y-1 transition text-lg flex items-center justify-center space-x-2">
+                            <span>MULAI PETUALANGAN</span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN 2: GAME MAP SCREEN -->
+            <div id="screen-map" class="relative flex-1 overflow-auto bg-gradient-to-b from-[#1e3a24] to-[#111827] flex items-center justify-center min-w-[1200px] min-h-[800px] p-12">
+                <!-- CLOUD LAYER FOR FLOATING ATMOSPHERE -->
+                <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
+                    <i class="fa-solid fa-cloud text-white/5 text-9xl absolute top-10 left-10 cloud-animate-1"></i>
+                    <i class="fa-solid fa-cloud text-white/5 text-9xl absolute bottom-24 right-10 cloud-animate-2"></i>
+                    <i class="fa-solid fa-cloud text-white/3 text-7xl absolute top-1/3 right-1/4 cloud-animate-1" style="animation-delay: -5s"></i>
+                </div>
+
+                <!-- ISOMETRIC MAP GRID / PATHS -->
+                <div class="relative w-[1100px] h-[700px] z-10">
+                    <!-- SVG PATH CONNECTIONS WITH GLOW EFFECT -->
+                    <svg class="absolute inset-0 w-full h-full pointer-events-none" style="filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.4))">
+                        <defs>
+                            <linearGradient id="grad-active" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#10B981" />
+                                <stop offset="100%" stop-color="#EAB308" />
+                            </linearGradient>
+                            <linearGradient id="grad-locked" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#374151" />
+                                <stop offset="100%" stop-color="#1F2937" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Path 1 to 2 -->
+                        <path id="path-1-2" d="M 120,400 Q 200,250 300,300" fill="none" stroke="#374151" stroke-width="6" stroke-dasharray="10, 10" />
+                        <!-- Path 2 to 3 -->
+                        <path id="path-2-3" d="M 300,300 C 400,350 400,100 500,150" fill="none" stroke="#374151" stroke-width="6" stroke-dasharray="10, 10" />
+                        <!-- Path 3 to 4 -->
+                        <path id="path-3-4" d="M 500,150 Q 600,200 600,350" fill="none" stroke="#374151" stroke-width="6" stroke-dasharray="10, 10" />
+                        <!-- Path 4 to 5 -->
+                        <path id="path-4-5" d="M 600,350 C 600,500 450,550 450,600" fill="none" stroke="#374151" stroke-width="6" stroke-dasharray="10, 10" />
+                        <!-- Path 5 to 6 -->
+                        <path id="path-5-6" d="M 450,600 Q 600,650 750,550" fill="none" stroke="#374151" stroke-width="6" stroke-dasharray="10, 10" />
+                        <!-- Path 6 to 7 -->
+                        <path id="path-6-7" d="M 750,550 Q 800,400 800,250" fill="none" stroke="#374151" stroke-width="6" stroke-dasharray="10, 10" />
+                        <!-- Path 7 to 8 -->
+                        <path id="path-7-8" d="M 800,250 Q 900,150 980,350" fill="none" stroke="#374151" stroke-width="6" stroke-dasharray="10, 10" />
+                    </svg>
+
+                    <!-- MAP NODES (ZONES) -->
+                    <!-- START NODE -->
+                    <div id="node-start" class="absolute cursor-pointer select-none group node-float transition-all duration-300" style="left: 40px; top: 350px;">
+                        <div class="bg-gradient-to-br from-emerald-600 to-teal-800 text-white p-4 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center w-36 h-36 justify-center">
+                            <span class="text-3xl animate-bounce">🏠</span>
+                            <span class="font-extrabold text-sm mt-1 uppercase tracking-wide">Mulai</span>
+                            <span class="text-[9px] bg-emerald-950/50 px-2 py-0.5 rounded-full mt-1">Gerbang Pabrik</span>
+                        </div>
+                    </div>
+
+                    <!-- ZONA 1: PENGALAN BTP -->
+                    <div id="node-1" onclick="selectZone(1)" class="absolute cursor-pointer select-none group node-float transition-all duration-300" style="left: 220px; top: 220px;">
+                        <div class="node-box bg-slate-800 text-slate-400 p-4 rounded-3xl shadow-lg border-4 border-slate-700 flex flex-col items-center w-40 h-40 justify-center text-center relative">
+                            <span class="text-3xl filter grayscale" id="node-icon-1">🏭</span>
+                            <span class="font-extrabold text-xs mt-2 uppercase">Zona 1</span>
+                            <span class="text-[10px] font-bold leading-tight mt-1">Pusat Pengenalan BTP</span>
+                            <!-- Status badge -->
+                            <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-700 border-2 border-white flex items-center justify-center text-white" id="node-badge-1">
+                                <i class="fa-solid fa-lock text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ZONA 2: PEWARNA -->
+                    <div id="node-2" onclick="selectZone(2)" class="absolute cursor-pointer select-none group node-float transition-all duration-300" style="left: 420px; top: 70px;">
+                        <div class="node-box bg-slate-800 text-slate-400 p-4 rounded-3xl shadow-lg border-4 border-slate-700 flex flex-col items-center w-40 h-40 justify-center text-center relative">
+                            <span class="text-3xl filter grayscale" id="node-icon-2">🎨</span>
+                            <span class="font-extrabold text-xs mt-2 uppercase">Zona 2</span>
+                            <span class="text-[10px] font-bold leading-tight mt-1">Lab Pewarna</span>
+                            <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-700 border-2 border-white flex items-center justify-center text-white" id="node-badge-2">
+                                <i class="fa-solid fa-lock text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ZONA 3: PENGAWET -->
+                    <div id="node-3" onclick="selectZone(3)" class="absolute cursor-pointer select-none group node-float transition-all duration-300" style="left: 520px; top: 270px;">
+                        <div class="node-box bg-slate-800 text-slate-400 p-4 rounded-3xl shadow-lg border-4 border-slate-700 flex flex-col items-center w-40 h-40 justify-center text-center relative">
+                            <span class="text-3xl filter grayscale" id="node-icon-3">🧂</span>
+                            <span class="font-extrabold text-xs mt-2 uppercase">Zona 3</span>
+                            <span class="text-[10px] font-bold leading-tight mt-1">Gudang Pengawet</span>
+                            <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-700 border-2 border-white flex items-center justify-center text-white" id="node-badge-3">
+                                <i class="fa-solid fa-lock text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ZONA 4: PEMANIS -->
+                    <div id="node-4" onclick="selectZone(4)" class="absolute cursor-pointer select-none group node-float transition-all duration-300" style="left: 370px; top: 520px;">
+                        <div class="node-box bg-slate-800 text-slate-400 p-4 rounded-3xl shadow-lg border-4 border-slate-700 flex flex-col items-center w-40 h-40 justify-center text-center relative">
+                            <span class="text-3xl filter grayscale" id="node-icon-4">🍬</span>
+                            <span class="font-extrabold text-xs mt-2 uppercase">Zona 4</span>
+                            <span class="text-[10px] font-bold leading-tight mt-1">Pabrik Pemanis</span>
+                            <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-700 border-2 border-white flex items-center justify-center text-white" id="node-badge-4">
+                                <i class="fa-solid fa-lock text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ZONA 5: PENYEDAP RASA -->
+                    <div id="node-5" onclick="selectZone(5)" class="absolute cursor-pointer select-none group node-float transition-all duration-300" style="left: 670px; top: 470px;">
+                        <div class="node-box bg-slate-800 text-slate-400 p-4 rounded-3xl shadow-lg border-4 border-slate-700 flex flex-col items-center w-40 h-40 justify-center text-center relative">
+                            <span class="text-3xl filter grayscale" id="node-icon-5">🍜</span>
+                            <span class="font-extrabold text-xs mt-2 uppercase">Zona 5</span>
+                            <span class="text-[10px] font-bold leading-tight mt-1">Dapur Penyedap Rasa</span>
+                            <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-700 border-2 border-white flex items-center justify-center text-white" id="node-badge-5">
+                                <i class="fa-solid fa-lock text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ZONA 6: PENGEMULSI & PENGENTAL -->
+                    <div id="node-6" onclick="selectZone(6)" class="absolute cursor-pointer select-none group node-float transition-all duration-300" style="left: 720px; top: 170px;">
+                        <div class="node-box bg-slate-800 text-slate-400 p-4 rounded-3xl shadow-lg border-4 border-slate-700 flex flex-col items-center w-40 h-40 justify-center text-center relative">
+                            <span class="text-3xl filter grayscale" id="node-icon-6">🥛</span>
+                            <span class="font-extrabold text-xs mt-2 uppercase">Zona 6</span>
+                            <span class="text-[10px] font-bold leading-tight mt-1">Lab Pengemulsi & Pengental</span>
+                            <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-700 border-2 border-white flex items-center justify-center text-white" id="node-badge-6">
+                                <i class="fa-solid fa-lock text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ZONA 7: REGULASI BPOM -->
+                    <div id="node-7" onclick="selectZone(7)" class="absolute cursor-pointer select-none group node-float transition-all duration-300" style="left: 900px; top: 270px;">
+                        <div class="node-box bg-slate-800 text-slate-400 p-4 rounded-3xl shadow-lg border-4 border-slate-700 flex flex-col items-center w-40 h-40 justify-center text-center relative">
+                            <span class="text-3xl filter grayscale" id="node-icon-7">🧪</span>
+                            <span class="font-extrabold text-xs mt-2 uppercase">Zona 7</span>
+                            <span class="text-[10px] font-bold leading-tight mt-1">Pusat Regulasi BPOM</span>
+                            <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-700 border-2 border-white flex items-center justify-center text-white" id="node-badge-7">
+                                <i class="fa-solid fa-lock text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ZONA 8: FOOD INNOVATION CENTER -->
+                    <div id="node-8" onclick="selectZone(8)" class="absolute cursor-pointer select-none group node-float transition-all duration-300" style="left: 920px; top: 480px;">
+                        <div class="node-box bg-slate-800 text-slate-400 p-4 rounded-3xl shadow-lg border-4 border-slate-700 flex flex-col items-center w-40 h-40 justify-center text-center relative">
+                            <span class="text-3xl filter grayscale" id="node-icon-8">🏆</span>
+                            <span class="font-extrabold text-xs mt-2 uppercase">Zona 8</span>
+                            <span class="text-[10px] font-bold leading-tight mt-1">Food Innovation Center</span>
+                            <div class="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-700 border-2 border-white flex items-center justify-center text-white" id="node-badge-8">
+                                <i class="fa-solid fa-lock text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN 3: MINI-MATERI / LECTURE OVERLAY (Dinamis) -->
+            <div id="screen-lecture" class="absolute inset-0 bg-slate-950/80 backdrop-blur-md z-30 hidden flex items-center justify-center p-4 overflow-y-auto">
+                <div class="bg-white text-slate-800 w-full max-w-3xl rounded-3xl shadow-2xl border border-emerald-100 flex flex-col max-h-[90vh]">
+                    <!-- Header Materi -->
+                    <div class="p-6 bg-gradient-to-r from-brand-green to-teal-600 text-white rounded-t-3xl flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-3xl" id="lecture-header-icon">🏭</span>
+                            <div>
+                                <h3 class="font-extrabold text-xl" id="lecture-title">Pusat Pengenalan BTP</h3>
+                                <p class="text-xs text-emerald-100 uppercase font-semibold">Mini-Materi & Informasi Industri</p>
+                            </div>
+                        </div>
+                        <button onclick="hideLecture()" class="text-white hover:text-red-200 transition text-2xl">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        </button>
+                    </div>
+                    <!-- Body Content -->
+                    <div class="p-6 overflow-y-auto space-y-6 flex-1 text-sm leading-relaxed" id="lecture-body-content">
+                        <!-- Konten materi akan diisi oleh JS -->
+                    </div>
+                    <!-- Footer / CTA -->
+                    <div class="p-5 border-t border-slate-100 bg-slate-50 rounded-b-3xl flex items-center justify-between">
+                        <div class="text-xs text-slate-400">Pahami materi dengan baik sebelum memulai tantangan!</div>
+                        <button id="btn-start-challenge" class="px-6 py-3 bg-brand-orange hover:bg-brand-orangeDark text-white font-extrabold rounded-xl shadow-lg transition-all flex items-center space-x-2">
+                            <span>Mulai Tantangan</span>
+                            <i class="fa-solid fa-gamepad"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCREEN 4: CHALLENGE ZONE / MINI-GAME PLAYGROUND (Dinamis) -->
+            <div id="screen-challenge" class="absolute inset-0 bg-gradient-to-br from-[#0c131f] to-[#1e293b] z-20 hidden flex flex-col justify-between text-white p-4 overflow-y-auto">
+                <!-- TOP HEADER BAR GAME -->
+                <div class="flex justify-between items-center bg-slate-900/80 border border-slate-800 p-3 rounded-2xl">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-brand-orange text-white rounded-xl flex items-center justify-center text-lg shadow-md" id="game-icon-display">
+                            🎮
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-sm" id="game-title-display">Drag & Drop: Fungsi BTP</h3>
+                            <p class="text-[10px] text-slate-400" id="game-subtitle-display">Cocokkan fungsi BTP dengan produk yang sesuai</p>
+                        </div>
+                    </div>
+
+                    <!-- Live progress / Timer / Lives -->
+                    <div class="flex items-center space-x-4">
+                        <div class="bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs text-center">
+                            <span class="text-slate-400">Tantangan: </span>
+                            <span class="font-extrabold text-brand-yellow" id="game-progress-display">1 / 15</span>
+                        </div>
+                        <div id="game-timer-container" class="bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs text-center flex items-center space-x-1.5 text-red-400">
+                            <i class="fa-solid fa-clock animate-pulse"></i>
+                            <span class="font-black" id="game-timer-display">30s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GAME PLAY AREA -->
+                <div class="flex-1 my-4 flex flex-col items-center justify-center" id="game-play-area">
+                    <!-- GAME WORKSPACE WILL BE INJECTED DYNAMICALLY BY JAVASCRIPT BASED ON THE ZONE AND MINI-GAME TYPE -->
+                </div>
+
+                <!-- GAME CONTROLS / SUBMIT BAR -->
+                <div class="bg-slate-900/80 border border-slate-800 p-3 rounded-2xl flex items-center justify-between">
+                    <div class="text-xs text-slate-400 flex items-center space-x-1">
+                        <i class="fa-solid fa-circle-info text-brand-blue"></i>
+                        <span id="game-tip-display">Tarik elemen di sebelah kiri dan letakkan pada kotak di sebelah kanan!</span>
+                    </div>
+                    <button id="btn-submit-game" class="px-6 py-2.5 bg-brand-green hover:bg-brand-greenDark disabled:opacity-50 text-white font-extrabold rounded-xl transition flex items-center space-x-2">
+                        <span>Periksa Jawaban</span>
+                        <i class="fa-solid fa-circle-check"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- SCREEN 5: EVALUATION & REPORT SCREEN (FINISH) -->
+            <div id="screen-evaluation" class="absolute inset-0 bg-slate-950 z-30 hidden flex flex-col items-center justify-center p-6 text-white text-center overflow-y-auto">
+                <div class="max-w-4xl w-full bg-slate-900 border border-slate-800 p-8 rounded-3xl shadow-2xl space-y-6">
+                    <div class="flex flex-col items-center">
+                        <div class="w-24 h-24 bg-gradient-to-tr from-brand-orange to-brand-yellow text-white rounded-full flex items-center justify-center text-4xl shadow-xl animate-bounce">
+                            🎖
+                        </div>
+                        <h2 class="text-2xl md:text-4xl font-black mt-4 text-transparent bg-clip-text bg-gradient-to-r from-brand-green to-brand-yellow">
+                            EVALUASI AKHIR & KELULUSAN
+                        </h2>
+                        <p class="text-xs text-slate-400">Sertifikat Kompetensi Pembelajaran Mandiri BTP Fase E</p>
+                    </div>
+
+                    <!-- STATISTICS GRID -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl text-center">
+                            <span class="text-xs text-slate-400 uppercase font-semibold">Skor Akhir</span>
+                            <h3 class="text-2xl font-black text-brand-yellow mt-1" id="eval-score">0</h3>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl text-center">
+                            <span class="text-xs text-slate-400 uppercase font-semibold">Akurasi Jawaban</span>
+                            <h3 class="text-2xl font-black text-brand-green mt-1" id="eval-accuracy">0%</h3>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl text-center">
+                            <span class="text-xs text-slate-400 uppercase font-semibold">Benar / Salah</span>
+                            <h3 class="text-lg font-black text-white mt-1.5" id="eval-correct-wrong">0 / 0</h3>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 p-4 rounded-2xl text-center">
+                            <span class="text-xs text-slate-400 uppercase font-semibold">Waktu Selesai</span>
+                            <h3 class="text-lg font-black text-brand-blue mt-1.5" id="eval-time">00:00</h3>
+                        </div>
+                    </div>
+
+                    <!-- RANKING & BADGE AWARDED -->
+                    <div class="p-4 bg-slate-950/50 border border-slate-800 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-16 h-16 bg-brand-green/20 rounded-2xl flex items-center justify-center text-3xl" id="eval-badge-icon">
+                                🏅
+                            </div>
+                            <div class="text-left">
+                                <span class="text-[10px] bg-brand-orange text-white px-2 py-0.5 rounded-full uppercase font-bold">Lencana Kompetensi Utama</span>
+                                <h4 class="text-lg font-black mt-0.5" id="eval-badge-title">BTP Expert</h4>
+                                <p class="text-xs text-slate-400">Pemain telah menunjukkan kapabilitas sebagai Ahli Teknologi Pangan muda.</p>
+                            </div>
+                        </div>
+                        <div class="text-center md:text-right">
+                            <span class="text-xs text-slate-400">Level Tercapai:</span>
+                            <h4 class="text-lg font-bold text-brand-yellow" id="eval-level">Level 6 - Ahli BTP</h4>
+                        </div>
+                    </div>
+
+                    <!-- DIAGNOSTIC / RECOMMENDATIONS SECTION -->
+                    <div class="p-5 bg-slate-950 border border-slate-800 rounded-2xl text-left space-y-3">
+                        <h4 class="font-bold text-sm text-brand-orange flex items-center space-x-2">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                            <span>Rekomendasi Belajar Mandiri:</span>
+                        </h4>
+                        <div class="text-xs text-slate-300 space-y-2" id="eval-recommendation-list">
+                            <!-- JS will inject personalized content based on actual answers -->
+                        </div>
+                    </div>
+
+                    <!-- REPLAY / ACTIONS -->
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                        <button onclick="restartGame()" class="px-6 py-3 bg-brand-orange hover:bg-brand-orangeDark text-white font-extrabold rounded-xl transition flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>Ulangi Petualangan</span>
+                        </button>
+                        <button onclick="goToHome()" class="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white font-extrabold rounded-xl transition flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-house"></i>
+                            <span>Kembali ke Gerbang Utama</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL & REWARD NOTIFICATION (Success / Error alerts inside overlay) -->
+            <div id="reward-modal" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+                <div class="bg-white text-slate-800 w-full max-w-sm rounded-3xl p-6 shadow-2xl text-center space-y-4 border-2 border-emerald-500 transform scale-95 transition-transform duration-300">
+                    <div class="w-16 h-16 bg-brand-green/20 text-brand-green rounded-full flex items-center justify-center text-3xl mx-auto" id="reward-icon">
+                        🎉
+                    </div>
+                    <div>
+                        <h4 class="font-extrabold text-xl text-brand-green" id="reward-title">Luar Biasa!</h4>
+                        <p class="text-xs text-slate-500 mt-1" id="reward-message">Zona telah selesai dengan nilai sempurna!</p>
+                    </div>
+                    <!-- Stats Earned in Reward -->
+                    <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-100 text-xs">
+                        <div>
+                            <span class="text-slate-400">XP Diperoleh:</span>
+                            <div class="font-black text-brand-green" id="reward-xp-gain">+50 XP</div>
+                        </div>
+                        <div>
+                            <span class="text-slate-400">Koin Diperoleh:</span>
+                            <div class="font-black text-brand-yellow" id="reward-coins-gain">+20 Koin</div>
+                        </div>
+                    </div>
+                    <button id="btn-reward-confirm" class="w-full py-3 bg-brand-green hover:bg-brand-greenDark text-white font-extrabold rounded-xl transition">
+                        Lanjutkan Eksplorasi
+                    </button>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- FOOTER / CREDIT BAR -->
+    <footer class="bg-slate-900 border-t border-slate-800 text-slate-500 text-center py-2 text-[10px] z-30">
+        &copy; 2026 Pabrik AgroFood Nusantara - Hak Cipta Dilindungi Undang-Undang. Dirancang khusus untuk Kompetensi Keahlian APHP SMK Fase E.
+    </footer>
+
+    <!-- AUDIO SINTESIS JAVASCRIPT & LOGIC ENGINE -->
+    <script>
+        // ==========================================
+        // 1. GAME DATA (150 QUESTIONS DATABASE)
+        // ==========================================
+        const questionDatabase = {
+            // Pengertian BTP (15 questions)
+            pengertian: [
+                { id: 1, type: "tf", text: "Bahan Tambahan Pangan (BTP) sengaja ditambahkan ke dalam makanan untuk mempengaruhi sifat atau bentuk pangan.", answer: "benar", exp: "BTP memang sengaja ditambahkan dengan maksud teknologi pengolahan." },
+                { id: 2, type: "tf", text: "Bahan Tambahan Pangan (BTP) ditujukan untuk meningkatkan nilai gizi pangan secara sengaja.", answer: "salah", exp: "BTP tidak dimaksudkan untuk meningkatkan gizi makanan secara primer; itu adalah fungsi pengayaan/fortifikasi." },
+                { id: 3, type: "mc", text: "Siapa lembaga resmi di Indonesia yang mengesahkan batas penggunaan BTP?", options: ["BPOM", "Kementerian Pertanian", "Kementerian Lingkungan Hidup", "Kementerian Keuangan"], answer: "BPOM", exp: "BPOM memegang otoritas penuh terhadap regulasi dan pengawasan BTP di Indonesia." },
+                { id: 4, type: "mc", text: "Bahan yang tidak sengaja ada dalam makanan tetapi masuk karena proses produksi disebut...", options: ["BTP ikutan", "Kontaminan", "Bahan baku penolong", "Pewarna alami"], answer: "Kontaminan", exp: "Kontaminan masuk secara tidak sengaja, berbeda dengan BTP yang ditambahkan dengan sengaja." },
+                { id: 5, type: "tf", text: "BTP boleh digunakan untuk menyembunyikan kerusakan pada bahan pangan berkualitas rendah.", answer: "salah", exp: "Regulasi melarang penggunaan BTP untuk menutupi cacat/kerusakan bahan pangan." },
+                { id: 6, type: "mc", text: "Salah satu tujuan utama penambahan BTP pengawet adalah...", options: ["Memperpanjang masa simpan pangan", "Meningkatkan rasa manis", "Memberi warna menarik", "Mempertebal tekstur"], answer: "Memperpanjang masa simpan pangan", exp: "Pengawet menghambat aktivitas mikroba agar pangan lebih awet." },
+                { id: 7, type: "tf", text: "BTP selalu terbuat dari bahan sintetis atau kimia buatan.", answer: "salah", exp: "Ada banyak BTP alami seperti pewarna kunyit dan pengental agar-agar." },
+                { id: 8, type: "mc", text: "Istilah internasional yang setara dengan BTP adalah...", options: ["Food Additives", "Food Supplements", "Food Ingredients", "Food Nutrients"], answer: "Food Additives", exp: "Dalam regulasi internasional, BTP disebut sebagai 'Food Additives'." },
+                { id: 9, type: "tf", text: "Garam dapur dan gula pasir dalam konsentrasi tinggi dapat bertindak sebagai pengawet alami.", answer: "benar", exp: "Keduanya mengikat air bebas sehingga mikroba sulit tumbuh." },
+                { id: 10, type: "mc", text: "Berdasarkan UU RI No. 18 Tahun 2012 tentang Pangan, penggunaan BTP yang melampaui batas maksimal disebut pelanggaran hukum karena...", options: ["Membahayakan kesehatan konsumen", "Merugikan petani lokal", "Mengurangi berat bersih produk", "Menaikkan harga jual"], answer: "Membahayakan kesehatan konsumen", exp: "Dosis BTP di atas batas aman berisiko menimbulkan toksisitas jangka pendek maupun panjang." },
+                { id: 11, type: "tf", text: "INS (International Numbering System) digunakan untuk mengidentifikasi BTP secara universal di dunia.", answer: "benar", exp: "INS mempermudah perdagangan internasional untuk mengenali zat aktif BTP." },
+                { id: 12, type: "mc", text: "Bahan tambahan pangan yang ditambahkan untuk mencegah minyak dan air terpisah disebut...", options: ["Pengemulsi", "Pewarna", "Antikempal", "Pengeras"], answer: "Pengemulsi", exp: "Pengemulsi memiliki gugus hidrofilik dan lipofilik untuk menyatukan air dan minyak." },
+                { id: 13, type: "tf", text: "Zat pewarna Rhodamin B merupakan contoh pewarna yang aman digunakan untuk makanan anak-anak.", answer: "salah", exp: "Rhodamin B adalah zat pewarna tekstil yang dilarang keras untuk produk pangan." },
+                { id: 14, type: "mc", text: "Manakah di bawah ini yang BUKAN merupakan golongan BTP resmi menurut regulasi?", options: ["Zat Pemutih Tekstil", "Pemanis Buatan", "Penguat Rasa", "Antioksidan"], answer: "Zat Pemutih Tekstil", exp: "Zat pemutih tekstil adalah bahan kimia berbahaya nontoksik-pangan yang dilarang." },
+                { id: 15, type: "tf", text: "Konsumen berhak mendapatkan informasi kandungan BTP pada label kemasan produk pangan.", answer: "benar", exp: "Label wajib mencantumkan daftar bahan pangan secara transparan termasuk jenis BTP yang digunakan." }
+            ],
+            // Fungsi BTP (20 questions)
+            fungsi: [
+                { id: 16, type: "mc", text: "BTP yang ditambahkan untuk mencegah pembusukan dan ketengikan lemak akibat oksidasi udara adalah...", options: ["Antioksidan", "Pengemulsi", "Sekuestran", "Pencegah busa"], answer: "Antioksidan", exp: "Antioksidan mengikat radikal bebas oksigen untuk mencegah rusaknya lemak/minyak." },
+                { id: 17, type: "mc", text: "Fungsi utama dari penambahan sekuestran adalah...", options: ["Mengikat logam bebas perusak pangan", "Meningkatkan kelarutan zat warna", "Memperbaiki rasa makanan", "Membunuh bakteri gram negatif"], answer: "Mengikat logam bebas perusak pangan", exp: "Sekuestran (pengikat logam) mencegah reaksi katalisis logam terhadap pembusukan pangan." },
+                { id: 18, type: "tf", text: "BTP pematang tepung ditambahkan untuk meningkatkan volume adonan roti saat difermentasi.", answer: "benar", exp: "Pematang tepung mempercepat pematangan tepung agar gluten terbentuk optimal." },
+                { id: 19, type: "mc", text: "Bahan antikempal biasanya ditambahkan pada produk...", options: ["Susu bubuk dan garam halus", "Minyak goreng kemasan", "Sari buah jeruk alami", "Es krim vanila premium"], answer: "Susu bubuk dan garam halus", exp: "Antikempal mencegah penggumpalan bahan bubuk akibat kelembaban udara." },
+                { id: 20, type: "tf", text: "Humektan berfungsi untuk mempertahankan kadar air produk pangan agar tidak kering.", answer: "benar", exp: "Humektan mengikat air sehingga kelembaban produk pangan semi-basah terjaga." },
+                { id: 21, type: "mc", text: "BTP pengeras (firming agent) digunakan dalam pembuatan acar mentimun untuk...", options: ["Mempertahankan kerenyahan jaringan buah", "Memberi warna hijau terang", "Meningkatkan kadar asam asetat", "Mencegah pertumbuhan jamur"], answer: "Mempertahankan kerenyahan jaringan buah", exp: "Firming agent berinteraksi dengan pektin seluler untuk mengeraskan tekstur pangan." },
+                { id: 22, type: "tf", text: "Gas pendorong (propelan) aman digunakan dalam kemasan whipping cream semprot.", answer: "benar", exp: "Propelan memberikan tekanan untuk mengeluarkan isi kemasan dalam bentuk busa." },
+                { id: 23, type: "mc", text: "Manakah BTP yang tepat untuk menjaga kestabilan emulsi santan instan?", options: ["Stabilizer / Penstabil", "Pemanis", "Antikempal", "Pengembang"], answer: "Stabilizer / Penstabil", exp: "Penstabil mencegah pemisahan fasa pada sistem emulsi pangan seperti santan." },
+                { id: 24, type: "tf", text: "BTP pembuih ditambahkan untuk menghilangkan gelembung udara pada jus buah.", answer: "salah", exp: "Pembuih justru membentuk buih stabil; untuk menghilangkan buih digunakan pencegah buih (antifoaming)." },
+                { id: 25, type: "mc", text: "Dalam pembuatan bakso, penambahan fosfat berfungsi sebagai...", options: ["Pengenyal dan pengikat air", "Pengawet alami", "Pewarna putih", "Pemanis fungsional"], answer: "Pengenyal dan pengikat air", exp: "Fosfat memperbaiki kapasitas menahan air protein daging sehingga bakso bertekstur kenyal." },
+                { id: 26, type: "tf", text: "Peningkat volume ditambahkan pada adonan bolu kukus agar mengembang dengan baik.", answer: "benar", exp: "Peningkat volume menghasilkan gas atau struktur stabil yang memerangkap udara." },
+                { id: 27, type: "mc", text: "BTP pembasah digunakan untuk...", options: ["Mempermudah pembasahan bubuk kering", "Mengeringkan permukaan buah", "Meningkatkan densitas adonan", "Mengencerkan minyak goreng"], answer: "Mempermudah pembasahan bubuk kering", exp: "Pembasar mengurangi tegangan permukaan sehingga padatan bubuk mudah larut." },
+                { id: 28, type: "tf", text: "BTP pembentuk gel (gelling agent) memiliki fungsi yang identik dengan pengembang adonan.", answer: "salah", exp: "Gelling agent membentuk struktur gel padat/semisolid, sedangkan pengembang memicu pelepasan gas pengisi rongga udara." },
+                { id: 29, type: "mc", text: "Penambahan asam sitrat pada pembuatan selai buah bertujuan untuk...", options: ["Mengatur keasaman dan memicu gel pektin", "Mencegah kristalisasi garam", "Memberikan rasa gurih umami", "Mematangkan warna merah alami"], answer: "Mengatur keasaman dan memicu gel pektin", exp: "Asam sitrat adalah pengatur keasaman (acidulant) yang krusial untuk pembentukan gel pektin selai." },
+                { id: 30, type: "tf", text: "Glaze agent/pelapis digunakan untuk membuat permukaan permen mengkilap dan terlindungi.", answer: "benar", exp: "Zat pelapis memberikan lapisan pelindung lilin mengkilap (glossy) pada permen." },
+                { id: 31, type: "mc", text: "BTP pengembang adonan melepaskan gas jenis apa untuk membuat adonan roti mekar?", options: ["Karbondioksida (CO2)", "Oksigen (O2)", "Nitrogen (N2)", "Helium (He)"], answer: "Karbondioksida (CO2)", exp: "Reaksi soda kue menghasilkan gas CO2 yang merenggangkan struktur gluten." },
+                { id: 32, type: "tf", text: "Garam mineral kalsium klorida sering digunakan sebagai pengeras pada olahan tahu.", answer: "benar", exp: "Kalsium klorida berfungsi koagulan sekaligus pengeras yang menyatukan protein kedelai." },
+                { id: 33, type: "mc", text: "Fungsi BTP pembawa (carrier) adalah...", options: ["Memudahkan pencampuran BTP konsentrasi tinggi", "Membawa produk dari satu lini ke lini lain", "Mewarnai permukaan produk pangan", "Menghancurkan sel mikroba patogen"], answer: "Memudahkan pencampuran BTP konsentrasi tinggi", exp: "Carrier melarutkan atau mengencerkan BTP pekat agar aplikasinya merata dalam adonan." },
+                { id: 34, type: "tf", text: "BTP sekuestran bereaksi langsung dengan lemak untuk menghentikan ketengikan.", answer: "salah", exp: "Sekuestran mengikat ion logam berat katalisator oksidasi, bukan bereaksi langsung dengan molekul lemak." },
+                { id: 35, type: "mc", text: "Untuk mencegah buah potong berubah warna kecokelatan (browning), digunakan BTP kategori...", options: ["Antioksidan", "Pewarna alami", "Antikempal", "Pemanis alami"], answer: "Antioksidan", exp: "Antioksidan seperti asam askorbat mencegah oksidasi fenol buah oleh enzim polifenol oksidase." }
+            ],
+            // Jenis BTP (20 questions)
+            jenis: [
+                { id: 36, type: "mc", text: "Manakah kelompok BTP berikut yang seluruhnya tergolong BTP Alami?", options: ["Kunyit, Daun Suji, Karamel", "Tatrazin, Eritrosin, Karmin", "Sakarina, Aspartam, Sorbitol", "Mononatrium Glutamat, MSG, IMP"], answer: "Kunyit, Daun Suji, Karamel", exp: "Ketiganya bersumber langsung dari alam tanaman atau karamelisasi gula murni." },
+                { id: 37, type: "tf", text: "BTP Sintetis merupakan senyawa kimia murni yang struktur kimianya meniru persis bahan alam.", answer: "salah", exp: "BTP sintetis dibuat melalui sintesis kimia buatan dan seringkali tidak memiliki padanan langsung di alam." },
+                { id: 38, type: "mc", text: "BTP Identik Alami adalah senyawa...", options: ["Hasil sintesis kimia yang struktur kimianya persis bahan alami", "Ekstrak langsung dari organ tanaman segar", "Zat hasil rekayasa genetika tingkat lanjut", "Kombinasi bahan organik dan anorganik berbahaya"], answer: "Hasil sintesis kimia yang struktur kimianya persis bahan alami", exp: "BTP identik alami diproduksi lewat industri kimia tetapi molekulnya persis senyawa alam." },
+                { id: 39, type: "tf", text: "Pewarna sintetis cenderung memiliki kestabilan warna yang lebih baik dibanding pewarna alami.", answer: "benar", exp: "Sintetis tidak mudah pudar oleh panas, cahaya, dan asam ekstrim pengolahan." },
+                { id: 40, type: "mc", text: "Manakah zat pemanis alami yang diekstrak dari daun herba tanaman Amerika Latin?", options: ["Stevia", "Sakarin", "Asesulfam-K", "Xilitol"], answer: "Stevia", exp: "Pemanis alami stevia diekstrak dari daun Stevia rebaudiana." },
+                { id: 41, type: "tf", text: "Sorbitol merupakan pemanis kategori poliol yang aman bagi penderita diabetes.", answer: "benar", exp: "Sorbitol memiliki indeks glikemik rendah dan diserap lambat oleh tubuh." },
+                { id: 42, type: "mc", text: "Pewarna karamel diperoleh dari karamelisasi terkontrol zat dasar...", options: ["Sukrosa atau glukosa", "Klorofil hijau daun", "Asam sitrat anhidrat", "Ekstrak sel serangga"], answer: "Sukrosa atau glukosa", exp: "Pemanasan karbohidrat (gula murni) menghasilkan warna cokelat karamel yang kaya." },
+                { id: 43, type: "tf", text: "Pewarna Karmin (Carmine) berasal dari serangga Cochineal yang dikeringkan.", answer: "benar", exp: "Karmin bersumber dari ekstrak pigmen asam karminat tubuh serangga betina dactylopius coccus." },
+                { id: 44, type: "mc", text: "Mana zat pengawet sintetis yang umum dipakai dalam minuman berkarbonasi botol?", options: ["Natrium Benzoat", "Garam Dapur", "Asam Askorbat", "Kalsium Alginat"], answer: "Natrium Benzoat", exp: "Natrium benzoat sangat efektif menghambat ragi dan bakteri di lingkungan asam seperti minuman soda." },
+                { id: 45, type: "tf", text: "Pektin adalah jenis pengental sintetis yang dibuat khusus di pabrik polimer.", answer: "salah", exp: "Pektin adalah serat larut alami yang melimpah dalam dinding sel buah-buahan seperti apel dan jeruk." },
+                { id: 46, type: "mc", text: "Mana BTP antioksidan alami yang melimpah pada minyak nabati dan kacang-kacangan?", options: ["Tokoferol (Vitamin E)", "BHA", "BHT", "Propil galat"], answer: "Tokoferol (Vitamin E)", exp: "Tokoferol adalah senyawa antioksidan larut lemak alami yang sangat melimpah." },
+                { id: 47, type: "tf", text: "Semua pewarna sintetis dilarang digunakan di seluruh belahan dunia.", answer: "salah", exp: "Banyak pewarna sintetis legal yang terdaftar resmi (Certified Color Additives) di bawah FDA dan BPOM." },
+                { id: 48, type: "mc", text: "Zat kuning alami yang larut dalam lemak dan melimpah dalam wortel adalah...", options: ["Beta-karoten", "Klorofil", "Antosianin", "Kurkumin"], answer: "Beta-karoten", exp: "Beta-karoten adalah pigmen karotenoid pemberi warna oranye-kuning." },
+                { id: 49, type: "tf", text: "Pemanis aspartam sangat stabil jika direbus atau dipanaskan pada suhu tinggi.", answer: "salah", exp: "Aspartam akan terurai dan kehilangan kemanisannya jika dipanaskan di atas suhu tertentu." },
+                { id: 50, type: "mc", text: "Pewarna biru alami yang dapat diekstrak dari bunga lokal Indonesia adalah...", options: ["Antosianin Bunga Telang", "Metanil Yellow", "Eritrosin Bunga Mawar", "Klorofil Daun Kelor"], answer: "Antosianin Bunga Telang", exp: "Bunga telang (Clitoria ternatea) memiliki pigmen antosianin berwarna biru pekat alami." },
+                { id: 51, type: "tf", text: "Gelatin adalah pengental protein alami yang diekstrak dari kolagen hewan.", answer: "benar", exp: "Gelatin diproduksi lewat hidrolisis parsial kolagen kulit, urat, dan tulang hewan." },
+                { id: 52, type: "mc", text: "Bahan pengawet alami yang dihasilkan melalui proses fermentasi asam laktat bakteri adalah...", options: ["Nisin", "Asam Sorbat", "Kalsium Propionat", "Klorin"], answer: "Nisin", exp: "Nisin adalah bakteriosin (peptida antibakteri) alami hasil metabolisme Lactococcus lactis." },
+                { id: 53, type: "tf", text: "Ragi instan murni diklasifikasikan sebagai BTP kimiawi sintetis murni.", answer: "salah", exp: "Ragi instan adalah kumpulan sel ragi Saccharomyces cerevisiae hidup (organisme biologis), bukan senyawa kimia murni." },
+                { id: 54, type: "mc", text: "Berikut merupakan BTP penstabil emulsi alami yang diekstrak dari biji tanaman kedelai yaitu...", options: ["Lesitin", "Garam Fosfat", "Karagenan", "Monosodium Sitrat"], answer: "Lesitin", exp: "Lesitin kedelai adalah fospolipid alami penstabil emulsi air-minyak." },
+                { id: 55, type: "tf", text: "Kalsium sitrat merupakan garam sitrat yang digunakan sebagai pengatur keasaman makanan bayi.", answer: "benar", exp: "Garam sitrat aman dan umum digunakan pada formula serta pangan bayi sesuai dosis standar." }
+            ],
+            // Pengawet (15 questions)
+            pengawet: [
+                { id: 56, type: "mc", text: "Asam propionat paling sering digunakan untuk mengawetkan produk...", options: ["Roti dan kue basah", "Daging sapi asap", "Minyak goreng kelapa", "Minuman berkarbonasi"], answer: "Roti dan kue basah", exp: "Propionat sangat efektif menghambat jamur pada adonan tepung beragi." },
+                { id: 57, type: "tf", text: "Kalium sorbat dilarang digunakan untuk mengawetkan margarin.", answer: "salah", exp: "Kalium sorbat adalah pengawet legal yang jamak disetujui untuk emulsi lemak pangan." },
+                { id: 58, type: "mc", text: "Bahan pengawet berbahaya bagi ginjal yang sering disalahgunakan untuk mengenyalkan bakso adalah...", options: ["Boraks", "Formalin", "Natrium Benzoat", "Asam Sitrat"], answer: "Boraks", exp: "Boraks dilarang keras karena toksisitas sistemik organ ginjal dan hati." },
+                { id: 59, type: "tf", text: "Formalin adalah larutan formaldehida dalam air yang digunakan untuk mengawetkan mayat, bukan makanan.", answer: "benar", exp: "Formalin dilarang mutlak untuk pangan karena sifat karsinogenik akut." },
+                { id: 60, type: "mc", text: "Nitrit dan nitrat digunakan pada sosis daging untuk mencegah racun mematikan dari bakteri...", options: ["Clostridium botulinum", "Salmonella typhi", "Escherichia coli", "Saccharomyces cereviceae"], answer: "Clostridium botulinum", exp: "Nitrit menghambat spora bakteri patogen anaerobik botulinum." },
+                { id: 61, type: "tf", text: "Selain mencegah mikroba, nitrit juga mempertahankan warna merah segar pada sosis sapi.", answer: "benar", exp: "Nitrit berikatan dengan mioglobin membentuk nitrosomioglobin merah stabil." },
+                { id: 62, type: "mc", text: "Manakah pengawet alami tradisional yang bekerja dengan cara osmosis mengeluarkan air sel?", options: ["Garam dapur konsentrasi tinggi", "Bawang putih tumbuk", "Ekstrak daun teh", "Sari kunyit kuning"], answer: "Garam dapur konsentrasi tinggi", exp: "Kadar garam tinggi menarik air keluar sel mikroba melalui plasmolisis seluler." },
+                { id: 63, type: "tf", text: "Pengasapan ikan menghasilkan zat pengawet alami fenol dan formaldehida organik dari pembakaran kayu.", answer: "benar", exp: "Asap kayu mengandung senyawa aldehida dan asam organik penunda kebusukan alami." },
+                { id: 64, type: "mc", text: "Berapa batas maksimum penggunaan asam benzoat pada kecap manis sesuai BPOM?", options: ["600 mg/kg", "100 mg/kg", "2000 mg/kg", "5000 mg/kg"], answer: "600 mg/kg", exp: "Batas aman benzoat untuk kategori kecap umumnya ditetapkan sekitar 600 mg/kg." },
+                { id: 65, type: "tf", text: "Sulfit sering ditambahkan pada buah kering untuk menjaga warna cerah dan mencegah kecokelatan.", answer: "benar", exp: "Sulfit mencegah browning enzimatik dan membunuh ragi perusak buah kering." },
+                { id: 66, type: "mc", text: "Zat pengawet anti-jamur alami yang diproduksi oleh jamur tanah Streptomyces adalah...", options: ["Natamisin", "Nisin", "Asam Benzoat", "Natrium Metabisulfit"], answer: "Natamisin", exp: "Natamisin adalah senyawa polien alami penangkal kapang/jamur di kulit keju." },
+                { id: 67, type: "tf", text: "Asam asetat encer (cuka dapur) tidak memiliki kemampuan pengawetan makanan sama sekali.", answer: "salah", exp: "Asam asetat menurunkan pH makanan di bawah titik tumbuh bakteri pembusuk umum." },
+                { id: 68, type: "mc", text: "Zat berbahaya penyebab kanker yang terbentuk saat sosis ber-nitrit digoreng kering suhu tinggi bernama...", options: ["Nitrosamin", "Monoksida", "Klorofil", "Melamin"], answer: "Nitrosamin", exp: "Reaksi amina daging dengan nitrit di suhu tinggi memicu senyawa karsinogenik Nitrosamin." },
+                { id: 69, type: "tf", text: "Penggunaan es batu balok non-pangan aman dicampurkan ke dalam adonan bakso konsumsi.", answer: "salah", exp: "Es balok komersil rawan cemaran mikroba patogen; wajib menggunakan es batu air minum layak konsumsi." },
+                { id: 70, type: "mc", text: "Mengapa pengawet asam sorbat bekerja lebih baik pada makanan yang sedikit asam?", options: ["Sorbat tidak terdisosiasi pada pH rendah", "Sorbat pecah menjadi glukosa", "Mikroba mati karena rasa manis", "Suhu sosis meningkat drastis"], answer: "Sorbat tidak terdisosiasi pada pH rendah", exp: "Bentuk tak terdisosiasi dari asam sorbat lebih mudah menembus membran sel jamur." }
+            ],
+            // Pewarna (15 questions)
+            pewarna: [
+                { id: 71, type: "mc", text: "Pewarna sintetis merah yang aman dan disetujui BPOM untuk makanan adalah...", options: ["Eritrosin", "Rhodamin B", "Metanil Yellow", "Kuning FCF"], answer: "Eritrosin", exp: "Eritrosin adalah pewarna merah bersertifikat pangan legal (FD&C Red No. 3)." },
+                { id: 72, type: "tf", text: "Tartrazin memberikan rona warna biru mengkilap pada jelly dessert.", answer: "salah", exp: "Tartrazin memberikan rona warna kuning cerah berseri." },
+                { id: 73, type: "mc", text: "Pigmen warna hijau alami daun yang diekstrak untuk pewarna minuman adalah...", options: ["Klorofil", "Kurkumin", "Likopen", "Antosianin"], answer: "Klorofil", exp: "Klorofil merupakan pigmen hijau daun fotosintetik tanaman." },
+                { id: 74, type: "tf", text: "Pigmen merah likopen melimpah dalam ekstrak buah tomat matang.", answer: "benar", exp: "Likopen adalah karotenoid merah alami yang tinggi pada tomat semangka." },
+                { id: 75, type: "mc", text: "Metanil Yellow adalah zat pewarna industri non-pangan yang dilarang namun sering disalahgunakan untuk...", options: ["Tahu kuning dan kerupuk", "Dendeng daging sapi", "Selai stroberi botolan", "Es lilin merah"], answer: "Tahu kuning dan kerupuk", exp: "Metanil Yellow sering disalahgunakan untuk mendapatkan warna kuning mencolok murah pada tahu." },
+                { id: 76, type: "tf", text: "Karmin memberikan spektrum warna merah muda hingga merah gelap alami yang diekstrak dari serangga.", answer: "benar", exp: "Karmin bersumber dari ekstrak pigmen asam karminat tubuh serangga betina dactylopius coccus." },
+                { id: 77, type: "mc", text: "Zat kuning alami yang larut dalam air dan diekstrak dari rimpang kunyit disebut...", options: ["Kurkumin", "Klorofil", "Antosianin", "Beta-karoten"], answer: "Kurkumin", exp: "Kurkumin adalah pigmen fenolik khas pemberi warna kuning kunyit." },
+                { id: 78, type: "tf", text: "Zat pewarna Brilliant Blue FCF adalah pewarna biru sintetis ilegal.", answer: "salah", exp: "Brilliant Blue FCF adalah pewarna biru sintetis legal yang aman terstandar pangan." },
+                { id: 79, type: "mc", text: "Kelemahan utama penggunaan pewarna alami antosianin dari ubi ungu adalah...", options: ["Warna berubah drastis sesuai tingkat keasaman (pH)", "Sangat beracun bagi hati manusia", "Membuat produk makanan berbau kunyit", "Harganya jauh lebih murah daripada sintetis"], answer: "Warna berubah drastis sesuai tingkat keasaman (pH)", exp: "Antosianin sangat sensitif terhadap perubahan asam-basa (bisa berubah dari merah, ungu, ke hijau)." },
+                { id: 80, type: "tf", text: "Sunset Yellow FCF memberikan warna kuning kemerahan (oranye) pada minuman rasa jeruk.", answer: "benar", exp: "Sunset Yellow FCF adalah pewarna sintetis kuning-oranye yang legal." },
+                { id: 81, type: "mc", text: "Untuk membuat saus tomat yang merah segar tanpa zat kimia buatan, produsen menggunakan pewarna alami...", options: ["Oleoresin Paprika / Tomat", "Tartrazin", "Klorofil Alami", "Metanil Kuning"], answer: "Oleoresin Paprika / Tomat", exp: "Oleoresin paprika memberikan warna merah oranye alami yang sehat." },
+                { id: 82, type: "tf", text: "Anato (Annatto) merupakan pewarna kuning-oranye alami dari biji tanaman Bixa orellana.", answer: "benar", exp: "Anato adalah salah satu pewarna alami terpopuler untuk keju mentega." },
+                { id: 83, type: "mc", text: "Manakah organ tubuh yang paling rawan menimbun racun akibat akumulasi pewarna tekstil jangka panjang?", options: ["Hati dan Ginjal", "Paru-paru", "Lambung", "Kulit luar"], answer: "Hati dan Ginjal", exp: "Hati menyaring racun dan ginjal mengekskresikan; akumulasi pewarna berbahaya memicu gagal fungsi keduanya." },
+                { id: 84, type: "tf", text: "Pewarna Allura Red AC memberikan warna kuning lemon cerah pada permen karet.", answer: "salah", exp: "Allura Red memberikan rona warna merah gelap berseri." },
+                { id: 85, type: "mc", text: "Pernyataan yang tepat tentang pelabelan pewarna sintetis pada produk makanan kemasan adalah...", options: ["Wajib ditulis nama pewarna disertai nomor indeks internasional (CI)", "Tidak perlu dicantumkan jika kadarnya sedikit", "Wajib disembunyikan menggunakan kode rahasia perusahaan", "Hanya boleh ditulis menggunakan bahasa latin murni"], answer: "Wajib ditulis nama pewarna disertai nomor indeks internasional (CI)", exp: "Regulasi mengharuskan penulisan spesifik nama BTP pewarna berikut Color Index (CI) demi keamanan konsumen." }
+            ],
+            // Pemanis (15 questions)
+            pemanis: [
+                { id: 86, type: "mc", text: "Manakah pemanis buatan yang memiliki kemanisan hingga 200 kali dari gula pasir?", options: ["Aspartam", "Sakarin", "Sorbitol", "Gula Tebu"], answer: "Aspartam", exp: "Aspartam berkekuatan manis sekitar 160-200 kali kemanisan sukrosa." },
+                { id: 87, type: "tf", text: "Pemanis buatan siklamat dilarang sepenuhnya di Amerika Serikat karena kekhawatiran efek karsinogen.", answer: "benar", exp: "Siklamat dilarang di AS oleh FDA sejak 1969, meski masih legal di beberapa negara berkembang dengan pengawasan ketat." },
+                { id: 88, type: "mc", text: "Berapa nilai kalori yang terkandung dalam 1 gram pemanis aspartam?", options: ["4 kkal", "0 kkal", "9 kkal", "20 kkal"], answer: "4 kkal", exp: "Sama seperti protein, aspartam memiliki 4 kkal/gram, namun karena penggunaannya sangat sedikit, sering dianggap bebas kalori." },
+                { id: 89, type: "tf", text: "Xilitol aman dikonsumsi anjing dalam jumlah sedang.", answer: "salah", exp: "Xilitol sangat beracun bagi anjing karena memicu pelepasan insulin masif akut yang fatal." },
+                { id: 90, type: "mc", text: "Penderita kelainan genetik fenilketonuria (PKU) dilarang keras mengonsumsi pemanis...", options: ["Aspartam", "Sorbitol", "Stevia", "Sakarin"], answer: "Aspartam", exp: "Aspartam terurai menghasilkan asam amino fenilalanin yang tidak dapat dicerna oleh penderita PKU." },
+                { id: 91, type: "tf", text: "ADI (Acceptable Daily Intake) untuk aspartam adalah 40 mg per kg berat badan harian.", answer: "benar", exp: "WHO menetapkan batas ADI aspartam 40-50 mg/kg berat badan harian." },
+                { id: 92, type: "mc", text: "Pemanis buatan yang stabil pada suhu pemanggangan tinggi dan tidak meninggalkan rasa pahit (aftertaste) logam adalah...", options: ["Sukralosa", "Sakarin", "Aspartam", "Madu Alami"], answer: "Sukralosa", exp: "Sukralosa adalah turunan sukrosa terklorinasi yang tahan panas sangat tinggi." },
+                { id: 93, type: "tf", text: "Gula stevia tidak mengandung kalori sama sekali dan aman bagi gigi dari kerusakan caries.", answer: "benar", exp: "Glikosida steviol tidak difermentasi bakteri mulut menjadi asam perusak enamel." },
+                { id: 94, type: "mc", text: "Mana zat pemanis poliol alami yang sering ditambahkan pada permen karet pencegah gigi berlubang?", options: ["Xilitol", "Laktosa", "Siklamat", "Maltodekstrin"], answer: "Xilitol", exp: "Xilitol terbukti klinis menghambat ragi mulut Streptococcus mutans pemicu karang gigi." },
+                { id: 95, type: "tf", text: "Kemanisan sakarin mencapai 300 hingga 500 kali sukrosa namun berisiko menyisakan rasa pahit.", answer: "benar", exp: "Sakarin dosis tinggi meninggalkan 'bitter metallic aftertaste' di pangkal lidah." },
+                { id: 96, type: "mc", text: "Kelebihan konsumsi sorbitol berlebihan dapat memicu efek samping pencernaan yaitu...", options: ["Diare akibat efek pencahar (laksatif)", "Asam lambung meningkat mendadak", "Kerusakan usus buntu permanen", "Keracunan empedu akut"], answer: "Diare akibat efek pencahar (laksatif)", exp: "Sorbitol menarik air ke dalam usus besar lewat efek osmotik jika dikonsumsi berlebihan." },
+                { id: 97, type: "tf", text: "Pemanis Neotam memiliki tingkat kemanisan terkecil dibanding pemanis buatan lainnya.", answer: "salah", exp: "Neotam adalah salah satu pemanis terkuat, tingkat kemanisannya 7.000-13.000 kali sukrosa." },
+                { id: 98, type: "mc", text: "Kombinasi pemanis sakarin dan siklamat sering dipakai karena...", options: ["Masing-masing menyamarkan rasa getir dari yang lain", "Meningkatkan daya awet minyak goreng", "Mematangkan adonan kue bolu lebih cepat", "Mewarnai saus cabai menjadi merah tua"], answer: "Masing-masing menyamarkan rasa getir dari yang lain", exp: "Sinergi kombinasi menyamarkan rasa pahit bawaan masing-masing zat pemanis." },
+                { id: 99, type: "tf", text: "Gula kelapa murni digolongkan sebagai BTP Pemanis Buatan.", answer: "salah", exp: "Gula kelapa adalah bahan pangan pokok pemanis alami tradisional, bukan zat aditif buatan." },
+                { id: 100, type: "mc", text: "Siapa yang mengawasi kepatuhan ADI pemanis pada jajanan sekolah anak-anak?", options: ["BPOM dan Dinas Kesehatan setempat", "Kepala Sekolah dasar masing-masing", "Kementerian Keuangan daerah", "Dinas Perhubungan darat"], answer: "BPOM dan Dinas Kesehatan setempat", exp: "Pengawasan keamanan pangan jajanan anak sekolah (PJAS) berada di bawah otoritas BPOM dan Dinkes." }
+            ],
+            // Penyedap rasa (10 questions)
+            penyedap: [
+                { id: 101, type: "mc", text: "Monosodium Glutamat (MSG) pertama kali ditemukan dan diproduksi dari ekstrak rumput laut Jepang oleh...", options: ["Prof. Kikunae Ikeda", "Louis Pasteur", "Alexander Fleming", "Robert Koch"], answer: "Prof. Kikunae Ikeda", exp: "Prof. Ikeda menemukan rasa gurih khas rumput laut kombu dan menamainya 'Umami' pada tahun 1908." },
+                { id: 102, type: "tf", text: "Rasa 'Umami' merupakan rasa dasar kelima selain manis, asin, asam, dan pahit.", answer: "benar", exp: "Reseptor lidah manusia terbukti memiliki syaraf penerima khusus rasa glutamat (umami)." },
+                { id: 103, type: "mc", text: "BTP penguat rasa golongan nukleotida yang sering bersinergi hebat dengan MSG adalah...", options: ["Dinatriun Inosinat (IMP) & Guanilat (GMP)", "Asam Benzoat pekat", "Beta-karoten larut air", "Kalsium Karbonat kering"], answer: "Dinatriun Inosinat (IMP) & Guanilat (GMP)", exp: "Sinergi MSG dengan nukleotida IMP/GMP melipatgandakan sensasi gurih gurih umami berkali lipat." },
+                { id: 104, type: "tf", text: "Gejala pusing leher kaku setelah makan MSG berlebih dikenal sebagai Chinese Restaurant Syndrome.", answer: "benar", exp: "Sensitivitas individu terhadap glutamat dosis tinggi memicu sindrom ini sementara waktu." },
+                { id: 105, type: "mc", text: "Bahan pangan alami yang kaya akan asam glutamat penghasil rasa gurih alami tanpa MSG sintetis adalah...", options: ["Tomat, Keju, Jamur Kering", "Minyak Kelapa, Mentega", "Tepung Terigu, Ragi Roti", "Buah Pisang, Wortel rebus"], answer: "Tomat, Keju, Jamur Kering", exp: "Bahan-bahan tersebut sangat kaya akan asam glutamat bebas alami penambah kelezatan hidangan." },
+                { id: 106, type: "tf", text: "MSG diproduksi secara komersial melalui fermentasi molasses tetes tebu oleh bakteri.", answer: "benar", exp: "Bakteri Corynebacterium glutamicum digunakan untuk memfermentasikan tetes tebu menjadi asam glutamat." },
+                { id: 107, type: "mc", text: "Zat penyedap rasa alami yang terbuat dari ekstrak fermentasi biji kedelai tradisional adalah...", options: ["Kecap asin dan Tauco", "Saus cabai botol", "Cuka makan biasa", "Gula merah kelapa"], answer: "Kecap asin dan Tauco", exp: "Keduanya merupakan produk fermentasi kedelai yang menghasilkan glutamat alami berlimpah." },
+                { id: 108, type: "tf", text: "Monokalium Glutamat adalah contoh penguat rasa alternatif rendah natrium.", answer: "benar", exp: "Kalium menggantikan fungsi natrium (sodium) untuk pasien hipertensi/diet garam." },
+                { id: 109, type: "mc", text: "Fungsi utama ragi autolisis (Yeast Extract) pada industri mi instan adalah...", options: ["Penyedap rasa gurih profil kaldu alami", "Pengembang adonan mi", "Pewarna kuning adonan tepung", "Pengawet mi dari jamur"], answer: "Penyedap rasa gurih profil kaldu alami", exp: "Yeast extract kaya nukleotida bebas dan asam amino penghasil aroma gurih gurih ayam/sapi." },
+                { id: 110, type: "tf", text: "BTP penguat rasa dilarang ditambahkan sama sekali ke dalam susu formula bayi murni.", answer: "benar", exp: "Regulasi melarang penambahan penguat rasa MSG/nukleotida buatan pada formula bayi demi perlindungan sistem saraf." }
+            ],
+            // Pengemulsi, pengental, dan penstabil (10 questions)
+            emulsi: [
+                { id: 111, type: "mc", text: "Bahan pengental alami yang diperoleh dari hasil ekstraksi rumput laut jenis alga merah adalah...", options: ["Karagenan dan Agar-agar", "Gelatin Hewani murni", "Pektin Kulit Jeruk", "Dekstrin Pati Jagung"], answer: "Karagenan dan Agar-agar", exp: "Karagenan diekstrak khusus dari alga merah (Rhodophyceae) sebagai pembentuk gel pangan." },
+                { id: 112, type: "tf", text: "Karagenan sering dipakai pada es krim untuk mencegah pelelehan terlalu cepat dan kristalisasi kasar air.", answer: "benar", exp: "Karagenan mengikat air bebas mencegah terbentuknya kristal es besar yang merusak tekstur." },
+                { id: 113, type: "mc", text: "Pengemulsi lesitin kuning telur bekerja menyatukan emulsi pada pembuatan...", options: ["Saus mayones", "Sari buah apel jernih", "Permen keras rasa min", "Garam meja antikempal"], answer: "Saus mayones", exp: "Mayones disatukan oleh lesitin kuning telur pengemulsi minyak sayur dan cuka." },
+                { id: 114, type: "tf", text: "Karboksi Metil Selulosa (CMC) adalah pengental semi-sintetis yang terbuat dari serat selulosa kayu.", answer: "benar", exp: "CMC diproduksi secara kimiawi dari modifikasi selulosa alami agar larut air hangat/dingin." },
+                { id: 115, type: "mc", text: "Kandungan aktif gum alami hasil eksudasi sayatan batang pohon akasia Afrika dinamakan...", options: ["Gum Arab (Gum Arabic)", "Xanthan Gum", "Gellan Gum", "Guar Gum"], answer: "Gum Arab (Gum Arabic)", exp: "Gum Arab diperoleh alami dari getah pohon Acacia senegal." },
+                { id: 116, type: "tf", text: "Xanthan gum diproduksi oleh bakteri Pseudomonas aeruginosa yang sangat beracun.", answer: "salah", exp: "Xanthan gum difermentasi secara aman menggunakan bakteri Xanthomonas campestris nonpathogen." },
+                { id: 117, type: "mc", text: "Manakah kegunaan utama dari penstabil Alginat pada industri sari buah botol?", options: ["Mencegah pengendapan bulir/serat buah", "Memberikan rasa manis rendah kalori", "Mengawetkan jus dari ragi khamir", "Mewarnai jus buah menjadi keruh"], answer: "Mencegah pengendapan bulir/serat buah", exp: "Alginat meningkatkan viskositas cairan agar bulir tersuspensi merata tidak mengendap." },
+                { id: 118, type: "tf", text: "Monogliserida dan digliserida lemak adalah pengemulsi minyak-air yang ramah nabati/hewani.", answer: "benar", exp: "Ini adalah asam lemak termodifikasi penstabil struktur lemak adonan margarin/mentega." },
+                { id: 119, type: "mc", text: "Untuk membuat saus salad (dressing) tetap menyatu kental tanpa minyak memisah di suhu ruang, ditambahkan...", options: ["Xanthan Gum", "Boraks murni", "Asam Sorbat", "Natrium Metabisulfit"], answer: "Xanthan Gum", exp: "Xanthan gum memberikan viskositas stabil dan ketahanan emulsi asam yang sangat baik." },
+                { id: 120, type: "tf", text: "Gelatin hewani di Indonesia wajib memiliki sertifikat halal MUI karena rawan berasal dari kolagen babi.", answer: "benar", exp: "Sebagian besar gelatin dunia berbahan baku kulit/tulang babi, sehingga sertifikasi halal mutlak diprioritaskan." }
+            ],
+            // Regulasi (BPOM, SNI, Codex, INS) (15 questions)
+            regulasi: [
+                { id: 121, type: "mc", text: "Organisasi internasional di bawah PBB (WHO & FAO) yang merumuskan standar pangan universal termasuk BTP adalah...", options: ["Codex Alimentarius Commission (CAC)", "FDA Amerika Serikat", "ISO Swiss", "Masyarakat Ekonomi Eropa"], answer: "Codex Alimentarius Commission (CAC)", exp: "Codex menetapkan kode standar pangan global untuk melindungi kesehatan konsumen dunia." },
+                { id: 122, type: "tf", text: "JECFA adalah komite pakar ilmiah internasional yang mengevaluasi keamanan toksisitas BTP secara rutin.", answer: "benar", exp: "JECFA (Joint FAO/WHO Expert Committee on Food Additives) menetapkan nilai ADI komprehensif." },
+                { id: 123, type: "mc", text: "Sertifikasi SNI (Standar Nasional Indonesia) yang wajib dipatuhi produk garam konsumsi berkaitan dengan penambahan BTP...", options: ["Kalium Iodat (KIO3)", "Natrium Siklamat buatan", "Boraks pengenyal alami", "Pewarna Kuning FCF"], answer: "Kalium Iodat (KIO3)", exp: "Garam konsumsi wajib diperkaya Kalium Iodat (iodisasi) sesuai standar nasional pencegahan gondok." },
+                { id: 124, type: "tf", text: "Nomor registrasi BPOM MD menandakan pangan diproduksi di dalam negeri.", answer: "benar", exp: "MD adalah kode Makanan Dalam negeri, sedangkan ML untuk Makanan Luar negeri (impor)." },
+                { id: 125, type: "mc", text: "Bahan kimia pewarna tekstil merah menyala yang dilarang keras untuk makanan oleh Permenkes adalah...", options: ["Rhodamin B", "Karmin Alami", "Eritrosin S", "Ponceau 4R"], answer: "Rhodamin B", exp: "Rhodamin B berisiko akumulatif pemicu kanker hati." },
+                { id: 126, type: "tf", text: "Setiap produsen makanan bebas memakai BTP jenis baru tanpa izin tertulis BPOM selama rasanya enak.", answer: "salah", exp: "BTP baru wajib melalui kajian keamanan ketat sebelum mendapatkan izin edar resmi." },
+                { id: 127, type: "mc", text: "Apakah singkatan resmi dari lembaga JECFA bentukan WHO/FAO?", options: ["Joint FAO/WHO Expert Committee on Food Additives", "Justice Environment Council of Food Association", "Jakarta Environmental Chemical Food Authority", "Joint Ecological Care Food Administration"], answer: "Joint FAO/WHO Expert Committee on Food Additives", exp: "Komite pakar independen khusus menganalisis toksisitas BTP di dunia." },
+                { id: 128, type: "tf", text: "Sistem INS (International Numbering System) untuk pewarna Tartrazin adalah INS 102.", answer: "benar", exp: "Tartrazin memiliki penomoran internasional INS 102 (FD&C Yellow No. 5)." },
+                { id: 129, type: "mc", text: "Berapa gram batas konsumsi harian (ADI) zat pemanis jika konsumen memiliki berat badan 50 kg dan ADI zat tersebut adalah 5 mg/kg BB?", options: ["250 mg harian", "10 mg harian", "50 mg harian", "1000 mg harian"], answer: "250 mg harian", exp: "Batas aman harian = 50 kg x 5 mg/kg = 250 mg zat per hari." },
+                { id: 130, type: "tf", text: "BPOM memiliki kewenangan penuh melakukan inspeksi mendadak (sidak) ke pabrik pangan ilegal.", answer: "benar", exp: "Penyidik Pegawai Negeri Sipil (PPNS) BPOM berwenang menindak pelanggaran tindak pidana pangan." },
+                { id: 131, type: "mc", text: "Sanksi maksimal bagi pelaku usaha yang sengaja menambahkan bahan dilarang berbahaya (formalir/boraks) ke pangan menurut UU Pangan adalah...", options: ["5 tahun penjara atau denda miliaran rupiah", "Teguran lisan tertulis saja", "Pencabutan KTP pelaku", "Penyitaan seluruh komputer kantor"], answer: "5 tahun penjara atau denda miliaran rupiah", exp: "Sengaja meracuni konsumen terancam hukuman pidana berat kurungan penjara dan denda finansial masif." },
+                { id: 132, type: "tf", text: "BTP kategori 'GRAS' (Generally Recognized as Safe) memerlukan pengujian laboratorium berulang sebelum boleh dipasarkan.", answer: "salah", exp: "GRAS adalah zat yang secara historis terbukti aman luas (misal garam/gula) sehingga dikecualikan dari proses izin rumit." },
+                { id: 133, type: "mc", text: "Jika produk sosis terbukti mengandung pewarna tekstil merah merona, BPOM akan menerbitkan surat...", options: ["Penarikan produk dari pasar dan pemusnahan massal", "Sertifikat produk berkualitas prima", "Izin ekspor luar negeri", "Sertifikasi penghargaan pahlawan industri"], answer: "Penarikan produk dari pasar dan pemusnahan massal", exp: "Sanksi keras meliputi penarikan produk berbahaya guna mengamankan nyawa masyarakat." },
+                { id: 134, type: "tf", text: "Uji toksisitas subkronis BTP dilakukan pada hewan percobaan dalam jangka waktu 90 hari.", answer: "benar", exp: "Uji subkronis memantau efek toksisitas organ dalam jangka menengah pemakaian." },
+                { id: 135, type: "mc", text: "Zat pengawet anti-gumpal silikon dioksida terdaftar internasional dengan nomor INS...", options: ["INS 551", "INS 102", "INS 621", "INS 330"], answer: "INS 551", exp: "Silikon dioksida sintetik antikempal membawa penomoran INS 551." }
+            ],
+            // Studi kasus penerapan BTP pada produk pangan (15 questions)
+            kasus: [
+                { id: 136, type: "mc", text: "Kasus: Mi basah curah di pasar tradisional awet hingga 5 hari di suhu ruang tanpa basi, kenyal tidak mudah putus, berbau obat tajam. Analisis BTP dilarang yang ditambahkan!", options: ["Formalin dan Boraks", "Natrium Benzoat berlebih", "Kalsium Propionat", "Kunyit giling"], answer: "Formalin dan Boraks", exp: "Formalin mengeraskan protein mi menjadi awet tahan lama, boraks mengenyalkan teksturnya." },
+                { id: 137, type: "tf", text: "Untuk mencegah buah jeruk kalengan hancur selama sterilisasi panas pabrik, ditambahkan BTP pengeras kalsium laktat.", answer: "benar", exp: "Garam kalsium memperkuat pektin buah agar tidak lembek berair hancur." },
+                { id: 138, type: "mc", text: "Kasus: Keripik kentang dalam kemasan plastik bergelembung kembung awet garing tanpa pengawet cair. Rahasia teknologi pengemasan tersebut adalah pengisian gas...", options: ["Nitrogen (N2) murni pendorong oksigen", "Karbondioksida bertekanan tinggi", "Uap air panas steril", "Gas Elpiji industri"], answer: "Nitrogen (N2) murni pendorong oksigen", exp: "Nitrogen flushing menggantikan oksigen pembusuk dan meredam benturan fisik remuknya keripik." },
+                { id: 139, type: "tf", text: "Mayones pecah menjadi lapisan minyak terpisah karena suhu penyimpanan beku merusak fungsi lesitin pengemulsi.", answer: "benar", exp: "Pembekuan air merusak anyaman emulsi fosfolipid lesitin sehingga minyak terbebas keluar." },
+                { id: 140, type: "mc", text: "Kasus: Selai stroberi buatan UKM berwarna cokelat kusam setelah 2 bulan dipajang di toko terang. Upaya perbaikan formula BTP alami yang tepat adalah...", options: ["Menambahkan asam askorbat (antioksidan) & kemasan gelap", "Menyemprotkan formalin pembunuh ragi", "Mengaduk selai dengan pewarna kuning metanil", "Menurunkan konsentrasi gula pasir"], answer: "Menambahkan asam askorbat (antioksidan) & kemasan gelap", exp: "Asam askorbat mencegah browning oksidatif pigmen antosianin stroberi peka cahaya." },
+                { id: 141, type: "tf", text: "Mentega margarin ber-air banyak di atas wajan panas karena kekurangan konsentrasi pengental pektin buah.", answer: "salah", exp: "Margarin membutuhkan optimalisasi BTP pengemulsi monogliserida lemak untuk mengikat fasa air, bukan pektin." },
+                { id: 142, type: "mc", text: "Kasus: Bakso sapi industri bertekstur lembek berair karena kandungan air daging sangat tinggi. Solusi BTP pengikat air kenyal yang aman adalah...", options: ["Garam Polifosfat (STPP) food grade sesuai dosis", "Boraks murni industri kulit", "Tawas putih penjernih air sumur", "Susu kental manis cokelat"], answer: "Garam Polifosfat (STPP) food grade sesuai dosis", exp: "Sodium tripolifosfat (STPP) melarutkan protein aktomiosin pengikat air alami sosis bakso." },
+                { id: 143, type: "tf", text: "Susu UHT steril di dalam kemasan tetrapak kedap tidak memerlukan pengawet kimiawi sama sekali karena sudah steril mutlak.", answer: "benar", exp: "Kombinasi proses pemanasan suhu ultra tinggi (UHT) dan pengemasan aseptik mematikan seluruh spora bakteri." },
+                { id: 144, type: "mc", text: "Kasus: Minuman jeli anak-anak mengendap padat di dasar botol dan berair jernih di bagian atas setelah disimpan 2 hari (Sineresis). Penyebab utama kerusakan fisik ini adalah...", options: ["Konsentrasi penstabil hidrokoloid kurang atau tidak seimbang", "Pertumbuhan jamur penghasil gas", "Pemanis buatan mengkristal massal", "Suhu ruangan terlalu dingin minus"], answer: "Konsentrasi penstabil hidrokoloid kurang atau tidak seimbang", exp: "Sineresis terjadi karena jala gel terhidrasi mengerut memeras air keluar akibat formulasi penstabil tidak seimbang." },
+                { id: 145, type: "tf", text: "Pemberian lilin (waxing) pada kulit apel impor bertujuan kosmetik agar apel terlihat mengkilap sekaligus memperlambat keriput dehidrasi.", answer: "benar", exp: "Glaze lilin alami menghambat respirasi gas penguapan air permukaan kulit apel." },
+                { id: 146, type: "mc", text: "Kasus: Minuman teh melati dalam kemasan kaleng mengalami perubahan rasa menjadi hambar masam setelah disimpan di terik matahari luar ruangan. Solusi regulasi kemasan adalah...", options: ["Melapisi bagian dalam kaleng dengan resin pelindung anti asam", "Meningkatkan kadar pemanis aspartam dua kali lipat", "Memasukkan selembar daun pandan segar ke dalam kaleng", "Mengganti tutup kaleng dengan seng berkarat"], answer: "Melapisi bagian dalam kaleng dengan resin pelindung anti asam", exp: "Enamel coating pelindung mencegah interaksi kimiawi komponen teh asam dengan dinding logam kaleng." },
+                { id: 147, type: "tf", text: "Untuk membuat sirup jeruk kental manis dengan harga terjangkau bagi pedagang kaki lima, produsen mengombinasikan gula tebu dengan pemanis buatan sakarin.", answer: "benar", exp: "Kombinasi menekan ongkos produksi gula murni namun tetap memberikan tingkat kemanisan tinggi." },
+                { id: 148, type: "mc", text: "Kasus: Minyak goreng kemasan curah cepat berbau tengik dan keruh setelah disimpan dekat kompor panas dapur. Upaya pencegahan ketengikan oksidatif yang tepat adalah penambahan...", options: ["Antioksidan sintetis TBHQ atau BHT", "Pewarna beta-karoten wortel", "Zat antikempal silikon", "Garam iodium halus"], answer: "Antioksidan sintetis TBHQ atau BHT", exp: "TBHQ sangat efektif melindungi stabilitas lemak goreng minyak goreng nabati dari radikal bebas panas." },
+                { id: 149, type: "tf", text: "Pemberian zat pewarna sintetis Ponceau 4R diperbolehkan dimasukkan ke dalam pakan ternak ayam bertelur untuk membuat kuning telur merah alami.", answer: "salah", exp: "Kuning telur merah alami dirangsang aman lewat pakan jagung kaya karotenoid alami atau ekstrak bunga marigold, bukan pewarna sintetis merah dilarang." },
+                { id: 150, type: "mc", text: "Kasus: Sirup buah stroberi encer mengkristal gula padat keras di leher botol setelah disimpan lama di kulkas. Fenomena kerusakan ini disebut...", options: ["Kristalisasi Gula pasir (Sandiness)", "Koagulasi Protein susu", "Sineresis hidrogel sel", "Pencairan emulsi minyak"], answer: "Kristalisasi Gula pasir (Sandiness)", exp: "Kelarutan gula jenuh sirup menurun drastis di suhu kulkas dingin memicu pembentukan kristal sukrosa padat." }
+            ]
+        };
+
+        // ==========================================
+        // 2. AUDIO SYNTHESIZER (WEB AUDIO API)
+        // ==========================================
+        let audioCtx = null;
+        let isAudioMuted = true;
+        let bgOscillator = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function toggleAudio() {
+            initAudio();
+            isAudioMuted = !isAudioMuted;
+            const icon = document.getElementById("audio-icon");
+            if (isAudioMuted) {
+                icon.className = "fa-solid fa-volume-xmark text-lg";
+                stopBGM();
+            } else {
+                icon.className = "fa-solid fa-volume-high text-lg text-brand-yellow animate-bounce";
+                playBGM();
+            }
+        }
+
+        function playSound(type) {
+            if (isAudioMuted || !audioCtx) return;
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'success') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.setValueAtTime(600, now + 0.08);
+                osc.frequency.setValueAtTime(900, now + 0.16);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.2);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'unlock') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.4);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'level-up') {
+                // Melodi perayaan
+                const freqs = [261.6, 329.6, 392.0, 523.3, 659.3, 784.0, 1046.5];
+                freqs.forEach((f, index) => {
+                    const oscSeq = audioCtx.createOscillator();
+                    const gainSeq = audioCtx.createGain();
+                    oscSeq.connect(gainSeq);
+                    gainSeq.connect(audioCtx.destination);
+                    oscSeq.type = 'sine';
+                    oscSeq.frequency.setValueAtTime(f, now + index * 0.07);
+                    gainSeq.gain.setValueAtTime(0.1, now + index * 0.07);
+                    gainSeq.gain.exponentialRampToValueAtTime(0.01, now + index * 0.07 + 0.15);
+                    oscSeq.start(now + index * 0.07);
+                    oscSeq.stop(now + index * 0.07 + 0.15);
+                });
+            }
+        }
+
+        function playBGM() {
+            if (isAudioMuted || !audioCtx) return;
+            try {
+                // Sederhana: Buat drone ambient santai bernuansa teknologi hijau
+                bgOscillator = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                bgOscillator.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                bgOscillator.type = 'sine';
+                bgOscillator.frequency.setValueAtTime(140, audioCtx.currentTime); // C3 chord-ish
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime); // Sangat pelan agar tidak mengganggu
+                
+                bgOscillator.start();
+            } catch (e) {
+                console.log("Gagal memulai musik latar", e);
+            }
+        }
+
+        function stopBGM() {
+            if (bgOscillator) {
+                try {
+                    bgOscillator.stop();
+                } catch(e){}
+                bgOscillator = null;
+            }
+        }
+
+        // ==========================================
+        // 3. STATE MANAGEMENT & LOCAL STORAGE
+        // ==========================================
+        const DEFAULT_STATE = {
+            playerName: "Calon Ahli",
+            score: 0,
+            coins: 0,
+            lives: 3,
+            xp: 0,
+            level: 1,
+            badge: "Explorer",
+            currentZone: 1,
+            unlockedZones: [1], // Hanya Zona 1 terbuka di awal
+            completedZones: [],
+            answers: [], // Menyimpan rekam jawaban untuk evaluasi komprehensif
+            startTime: null,
+            elapsedTime: 0
+        };
+
+        let gameState = { ...DEFAULT_STATE };
+
+        function loadGameState() {
+            const saved = localStorage.getItem("petualangan_btp_state_v1");
+            if (saved) {
+                try {
+                    gameState = JSON.parse(saved);
+                    // Sesuaikan waktu mulai
+                    gameState.startTime = Date.now() - (gameState.elapsedTime || 0);
+                } catch (e) {
+                    gameState = { ...DEFAULT_STATE };
+                }
+            } else {
+                gameState = { ...DEFAULT_STATE };
+            }
+            updateUI();
+        }
+
+        function saveGameState() {
+            if (gameState.startTime) {
+                gameState.elapsedTime = Date.now() - gameState.startTime;
+            }
+            localStorage.setItem("petualangan_btp_state_v1", JSON.stringify(gameState));
+            updateUI();
+        }
+
+        function confirmReset() {
+            playSound('click');
+            if (confirm("Apakah kamu yakin ingin mereset seluruh kemajuan belajarmu? Semua skor, level, dan lencana akan dihapus.")) {
+                localStorage.removeItem("petualangan_btp_state_v1");
+                gameState = { ...DEFAULT_STATE };
+                gameState.startTime = Date.now();
+                saveGameState();
+                goToHome();
+                location.reload();
+            }
+        }
+
+        // ==========================================
+        // 4. UI UPDATE ENGINE
+        // ==========================================
+        function updateUI() {
+            // Stats Header
+            document.getElementById("stat-level").innerText = gameState.level;
+            const xpMax = gameState.level * 100;
+            const xpPercent = Math.min(100, (gameState.xp / xpMax) * 100);
+            document.getElementById("stat-xp-bar").style.width = `${xpPercent}%`;
+            document.getElementById("stat-xp").innerText = `${gameState.xp}/${xpMax} XP`;
+            document.getElementById("stat-coins").innerText = gameState.coins;
+            document.getElementById("stat-score").innerText = String(gameState.score).padStart(4, '0');
+
+            // Lives display (Hearts)
+            const livesContainer = document.getElementById("stat-lives-container");
+            livesContainer.innerHTML = "";
+            for (let i = 0; i < 3; i++) {
+                const heart = document.createElement("i");
+                if (i < gameState.lives) {
+                    heart.className = "fa-solid fa-heart text-red-500 text-lg animate-bounce";
+                    heart.style.animationDelay = `${i * 0.2}s`;
+                } else {
+                    heart.className = "fa-regular fa-heart text-slate-400 text-lg";
+                }
+                livesContainer.appendChild(heart);
+            }
+
+            // Profile Card & Badges
+            document.getElementById("player-profile-name").innerText = gameState.playerName;
+            document.getElementById("player-profile-badge").innerText = getBadgeTitle(gameState.badge);
+
+            // Badges inventory
+            const badgesList = ["explorer", "junior_scientist", "food_technologist", "btp_expert", "master_btp"];
+            const badgesLabels = {
+                explorer: "🥉 Explorer",
+                junior_scientist: "🥈 Jr. Scientist",
+                food_technologist: "🥇 Technologist",
+                btp_expert: "🏅 BTP Expert",
+                master_btp: "🎖 Master BTP"
+            };
+            const badgeIcons = {
+                explorer: "🥉",
+                junior_scientist: "🥈",
+                food_technologist: "🥇",
+                btp_expert: "🏅",
+                master_btp: "🎖"
+            };
+
+            const badgeContainer = document.getElementById("badge-container");
+            badgeContainer.innerHTML = "";
+            badgesList.forEach(b => {
+                const unlocked = isBadgeUnlocked(b);
+                const item = document.createElement("div");
+                item.className = `p-2 rounded-xl flex items-center space-x-2 border transition ${
+                    unlocked 
+                        ? 'bg-gradient-to-br from-amber-50 to-amber-100 border-amber-300 text-amber-900 shadow-sm' 
+                        : 'bg-slate-50 border-slate-200 text-slate-400 opacity-60'
+                }`;
+                item.innerHTML = `
+                    <span class="text-xl">${unlocked ? badgeIcons[b] : '🔒'}</span>
+                    <span class="text-[10px] font-bold leading-tight">${badgesLabels[b]}</span>
+                `;
+                badgeContainer.appendChild(item);
+            });
+
+            // Map unlocks & UI States
+            const totalZones = 8;
+            for (let z = 1; z <= totalZones; z++) {
+                const node = document.getElementById(`node-${z}`);
+                const icon = document.getElementById(`node-icon-${z}`);
+                const badge = document.getElementById(`node-badge-${z}`);
+                const path = document.getElementById(`path-${z}-${z+1}`);
+
+                if (gameState.unlockedZones.includes(z)) {
+                    // Terbuka
+                    node.classList.remove("pointer-events-none");
+                    node.querySelector(".node-box").className = "node-box bg-gradient-to-br from-emerald-500 to-teal-700 text-white p-4 rounded-3xl shadow-lg border-4 border-white flex flex-col items-center w-40 h-40 justify-center text-center relative";
+                    icon.classList.remove("filter", "grayscale");
+                    
+                    if (gameState.completedZones.includes(z)) {
+                        badge.innerHTML = '<i class="fa-solid fa-circle-check text-brand-yellow text-sm"></i>';
+                        badge.className = "absolute -top-3 -right-3 w-8 h-8 rounded-full bg-emerald-900 border-2 border-white flex items-center justify-center text-white";
+                    } else {
+                        badge.innerHTML = '<i class="fa-solid fa-play text-xs text-brand-orange"></i>';
+                        badge.className = "absolute -top-3 -right-3 w-8 h-8 rounded-full bg-white border-2 border-brand-orange flex items-center justify-center text-white animate-pulse";
+                    }
+
+                    // Hubungan garis
+                    if (path) {
+                        path.setAttribute("stroke", "url(#grad-active)");
+                    }
+                } else {
+                    // Terkunci
+                    node.classList.add("pointer-events-none");
+                    node.querySelector(".node-box").className = "node-box bg-slate-900 text-slate-500 p-4 rounded-3xl shadow shadow-inner border-4 border-slate-800 flex flex-col items-center w-40 h-40 justify-center text-center relative opacity-50";
+                    icon.classList.add("filter", "grayscale");
+                    badge.innerHTML = '<i class="fa-solid fa-lock text-xs"></i>';
+                    badge.className = "absolute -top-3 -right-3 w-8 h-8 rounded-full bg-slate-800 border-2 border-slate-700 flex items-center justify-center text-slate-500";
+                    
+                    if (path) {
+                        path.setAttribute("stroke", "#374151");
+                    }
+                }
+            }
+
+            // Mission & Progress Sidebar
+            const completedCount = gameState.completedZones.length;
+            const progressPercent = Math.round((completedCount / totalZones) * 100);
+            document.getElementById("sidebar-progress-percent").innerText = `${progressPercent}%`;
+            document.getElementById("sidebar-progress-bar").style.width = `${progressPercent}%`;
+
+            // Active Mission update
+            const nextZone = getNextActiveZone();
+            if (nextZone <= 8) {
+                const zoneDetails = getZoneMeta(nextZone);
+                document.getElementById("sidebar-mission-title").innerText = `Zona ${nextZone}: ${zoneDetails.title}`;
+                document.getElementById("sidebar-mission-desc").innerText = zoneDetails.shortDesc;
+            } else {
+                document.getElementById("sidebar-mission-title").innerText = "🏆 Semua Misi Selesai!";
+                document.getElementById("sidebar-mission-desc").innerText = "Selamat, kamu telah menyelesaikan semua modul teknologi pangan BTP!";
+            }
+        }
+
+        function getNextActiveZone() {
+            for (let i = 1; i <= 8; i++) {
+                if (!gameState.completedZones.includes(i)) return i;
+            }
+            return 9; // Finis
+        }
+
+        function getBadgeTitle(key) {
+            const map = {
+                explorer: "🥉 Explorer",
+                junior_scientist: "🥈 Junior Food Scientist",
+                food_technologist: "🥇 Food Technologist",
+                btp_expert: "🏅 BTP Expert",
+                master_btp: "🎖 Master BTP"
+            };
+            return map[key] || "Eksplorator";
+        }
+
+        function isBadgeUnlocked(b) {
+            if (b === "explorer") return true;
+            if (b === "junior_scientist" && gameState.completedZones.length >= 2) return true;
+            if (b === "food_technologist" && gameState.completedZones.length >= 4) return true;
+            if (b === "btp_expert" && gameState.completedZones.length >= 6) return true;
+            if (b === "master_btp" && gameState.completedZones.length >= 8) return true;
+            return false;
+        }
+
+        function getZoneMeta(z) {
+            const meta = {
+                1: { title: "Pusat Pengenalan BTP", shortDesc: "Pelajari pengertian, tujuan utama, klasifikasi, dan regulasi mendasar Bahan Tambahan Pangan.", icon: "🏭" },
+                2: { title: "Laboratorium Pewarna", shortDesc: "Kuasai zat pewarna alami & sintetis, keunggulan/kekurangannya, serta zat kimia dilarang.", icon: "🎨" },
+                3: { title: "Gudang Pengawet", shortDesc: "Pahami pengawet sintetis & alami, mekanisme perlindungan produk dari jamur dan bakteri pembusuk.", icon: "🧂" },
+                4: { title: "Pabrik Pemanis", shortDesc: "Mengenal asupan pemanis alami & sintetis rendah kalori, indeks glikemik, dan batas aman ADI harian.", icon: "🍬" },
+                5: { title: "Dapur Penyedap Rasa", shortDesc: "Eksplorasi penguat rasa umami, sinergi nukleotida, MSG, dan inovasi bumbu kaldu nabati.", icon: "🍜" },
+                6: { title: "Lab Pengemulsi & Pengental", shortDesc: "Analisis penstabil emulsi air-minyak, gelatin halal, karagenan rumput laut, dan hidrokoloid pangan.", icon: "🥛" },
+                7: { title: "Pusat Regulasi BPOM", shortDesc: "Uji pemahaman prosedur registrasi MD/ML, Codex Alimentarius, penomoran INS, dan sanksi pidana.", icon: "🧪" },
+                8: { title: "Food Innovation Center", shortDesc: "Tantangan akhir komprehensif! Selesaikan resep produk bermasalah dalam simulasi Escape Room.", icon: "🏆" }
+            };
+            return meta[z] || { title: "", shortDesc: "", icon: "❓" };
+        }
+
+        // Tips industri berkala
+        const industryTips = [
+            "BTP pengawet benzoat bekerja optimal pada lingkungan asam (pH di bawah 4.5).",
+            "Sinergisitas MSG dengan dinatrium inosinat (IMP) mampu meningkatkan rasa gurih hingga 8 kali lipat!",
+            "Tokoferol (Vitamin E) merupakan antioksidan alami terbaik pelindung minyak dari ketengikan.",
+            "Boraks murni industri dilarang keras untuk makanan karena bersifat toksik akumulatif di ginjal.",
+            "Gelatin hewani di Indonesia harus dipastikan kehalalan sumber kolagen tulangnya (sapi/ikan).",
+            "Pewarna antosianin ubi ungu sensitif terhadap asam-basa, berubah menjadi biru-hijau di lingkungan basa.",
+            "Nitrit pada sosis mengikat mioglobin sosis daging menghasilkan nitrosomioglobin merah segar permanen."
+        ];
+        setInterval(() => {
+            const idx = Math.floor(Math.random() * industryTips.length);
+            document.getElementById("sidebar-tip").innerText = `"${industryTips[idx]}"`;
+        }, 15000);
+
+        // ==========================================
+        // 5. NAVIGATION & PAGES ROUTING
+        // ==========================================
+        function goToHome() {
+            playSound('click');
+            document.getElementById("screen-welcome").classList.remove("hidden");
+            document.getElementById("screen-map").classList.add("hidden");
+            document.getElementById("screen-lecture").classList.add("hidden");
+            document.getElementById("screen-challenge").classList.add("hidden");
+            document.getElementById("screen-evaluation").classList.add("hidden");
+        }
+
+        function startGame() {
+            playSound('click');
+            const nameInput = document.getElementById("player-name-input").value.trim();
+            if (!nameInput) {
+                alert("Silakan masukkan namamu terlebih dahulu untuk memulai sertifikasi!");
+                return;
+            }
+            gameState.playerName = nameInput;
+            gameState.startTime = Date.now() - (gameState.elapsedTime || 0);
+            
+            document.getElementById("screen-welcome").classList.add("hidden");
+            document.getElementById("screen-map").classList.remove("hidden");
+            document.getElementById("header-stats").classList.remove("hidden");
+            saveGameState();
+        }
+
+        // ==========================================
+        // 6. MINI-MATERI (LECTURE) LAYOUTS
+        // ==========================================
+        function selectZone(zoneNum) {
+            playSound('click');
+            if (!gameState.unlockedZones.includes(zoneNum)) {
+                return; // Masih terkunci
+            }
+            
+            gameState.currentZone = zoneNum;
+            const meta = getZoneMeta(zoneNum);
+            
+            document.getElementById("lecture-header-icon").innerText = meta.icon;
+            document.getElementById("lecture-title").innerText = `Zona ${zoneNum}: ${meta.title}`;
+            
+            // Injeksi Konten Materi
+            const body = document.getElementById("lecture-body-content");
+            body.innerHTML = getLectureHTML(zoneNum);
+            
+            document.getElementById("screen-lecture").classList.remove("hidden");
+            
+            // Set up button tantangan
+            document.getElementById("btn-start-challenge").onclick = function() {
+                hideLecture();
+                startChallenge(zoneNum);
+            };
+        }
+
+        function hideLecture() {
+            playSound('click');
+            document.getElementById("screen-lecture").classList.add("hidden");
+        }
+
+        function getLectureHTML(z) {
+            switch(z) {
+                case 1:
+                    return `
+                        <div class="space-y-4">
+                            <div class="bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl">
+                                <h4 class="font-bold text-emerald-800 text-sm">Definisi BTP (Bahan Tambahan Pangan)</h4>
+                                <p class="text-xs text-emerald-900 mt-1">Sesuai Peraturan Kepala BPOM, BTP adalah bahan yang sengaja ditambahkan ke dalam pangan untuk mempengaruhi sifat atau bentuk pangan, baik yang memiliki nilai gizi maupun tidak.</p>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-3 border border-slate-100 rounded-xl bg-slate-50">
+                                    <h5 class="font-bold text-slate-800 text-xs flex items-center space-x-1">
+                                        <i class="fa-solid fa-circle-check text-brand-green"></i>
+                                        <span>Tujuan Utama BTP:</span>
+                                    </h5>
+                                    <ul class="list-disc list-inside text-xs text-slate-600 mt-2 space-y-1">
+                                        <li>Mengawetkan dan mempertahankan kesegaran.</li>
+                                        <li>Meningkatkan daya tarik visual (pewarna).</li>
+                                        <li>Meningkatkan rasa, kelezatan, dan tekstur.</li>
+                                        <li>Memudahkan pengolahan massal industri.</li>
+                                    </ul>
+                                </div>
+                                <div class="p-3 border border-slate-100 rounded-xl bg-slate-50">
+                                    <h5 class="font-bold text-slate-800 text-xs flex items-center space-x-1">
+                                        <i class="fa-solid fa-triangle-exclamation text-brand-orange"></i>
+                                        <span>Larangan Keras BTP:</span>
+                                    </h5>
+                                    <ul class="list-disc list-inside text-xs text-slate-600 mt-2 space-y-1">
+                                        <li>TIDAK boleh menyembunyikan kerusakan bahan.</li>
+                                        <li>TIDAK boleh menipu konsumen (palsu).</li>
+                                        <li>TIDAK boleh merusak gizi inti bahan pangan.</li>
+                                        <li>TIDAK boleh melebihi batas aman harian harian.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="bg-amber-50 p-3 rounded-xl border border-amber-200 text-xs">
+                                <strong class="text-amber-800"><i class="fa-solid fa-industry"></i> Tips Industri:</strong> Dalam produksi massal, ketepatan menimbang BTP krusial. Kelebihan sedikit saja dapat berakibat penarikan produk oleh BPOM dan denda berat.
+                            </div>
+                        </div>
+                    `;
+                case 2:
+                    return `
+                        <div class="space-y-4">
+                            <h4 class="font-bold text-slate-800 text-base">Zat Pewarna Pangan: Alami vs Sintetis</h4>
+                            <p class="text-xs text-slate-600">Pewarna berfungsi memberikan tampilan estetika yang konsisten karena proses pemanasan sering memudarkan warna asli bahan mentah pertanian.</p>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-4 border-2 border-dashed border-emerald-200 rounded-2xl bg-emerald-50/30">
+                                    <h5 class="font-extrabold text-emerald-800 text-sm">🟢 Pewarna Alami</h5>
+                                    <p class="text-xs text-slate-500 mt-1">Diekstrak dari tumbuhan, hewan, atau mineral alam.</p>
+                                    <div class="mt-2 text-xs space-y-1">
+                                        <div>• <strong>Klorofil (Hijau):</strong> Ekstrak daun suji/daun kelor.</div>
+                                        <div>• <strong>Kurkumin (Kuning):</strong> Ekstrak rimpang kunyit.</div>
+                                        <div>• <strong>Karmin (Merah):</strong> Hasil ekstrak serangga Cochineal.</div>
+                                        <div>• <strong>Antosianin (Biru/Ungu):</strong> Ekstrak bunga telang/ubi ungu.</div>
+                                    </div>
+                                    <div class="mt-2 text-[10px] bg-emerald-200/50 p-2 rounded text-emerald-950 font-bold">Kelemahan: Kurang stabil terhadap suhu tinggi, cahaya, dan pH asam.</div>
+                                </div>
+                                <div class="p-4 border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/30">
+                                    <h5 class="font-extrabold text-blue-800 text-sm">🔵 Pewarna Sintetis</h5>
+                                    <p class="text-xs text-slate-500 mt-1">Senyawa kimia buatan laboratorium terstandarisasi pangan.</p>
+                                    <div class="mt-2 text-xs space-y-1">
+                                        <div>• <strong>Tartrazin (Kuning):</strong> Sangat stabil, warna cerah.</div>
+                                        <div>• <strong>Sunset Yellow (Oranye):</strong> Rona segar buah jeruk.</div>
+                                        <div>• <strong>Brilliant Blue FCF (Biru):</strong> Pewarna jeli dan sirup.</div>
+                                        <div>• <strong>Eritrosin (Merah):</strong> Pewarna sosis cerah ceria.</div>
+                                    </div>
+                                    <div class="mt-2 text-[10px] bg-blue-200/50 p-2 rounded text-blue-950 font-bold">Kelebihan: Warna kuat konsisten, murah, sangat stabil di berbagai kondisi.</div>
+                                </div>
+                            </div>
+                            <div class="bg-red-50 border border-red-200 p-3 rounded-xl text-xs text-red-900">
+                                <strong>⚠️ Peringatan Kritis:</strong> Jauhi zat warna non-pangan industri seperti <strong>Rhodamin B</strong> (merah tekstil) dan <strong>Metanil Yellow</strong> (kuning tekstil). Keduanya karsinogenik perusak hati dan ginjal!
+                            </div>
+                        </div>
+                    `;
+                case 3:
+                    return `
+                        <div class="space-y-4">
+                            <h4 class="font-bold text-slate-800 text-base">Zat Pengawet: Menjaga Kualitas Produk dari Pembusukan</h4>
+                            <p class="text-xs text-slate-600">BTP pengawet ditambahkan untuk menghambat aktivitas mikroba pembusuk (bakteri, kapang, ragi) sehingga meminimalkan sisa sisa pangan terbuang (food waste).</p>
+                            
+                            <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                                <h5 class="font-bold text-amber-900 text-xs">Mekanisme Pengawet Kimiawi Populer:</h5>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2 text-xs">
+                                    <div class="bg-white p-2.5 rounded-lg shadow-sm border border-slate-100">
+                                        <strong class="text-brand-orange">Benzoat:</strong>
+                                        <p class="text-[10px] text-slate-500 mt-0.5">Sangat efektif pada kecap, saus, dan sirup ber-pH rendah (asam) guna menghambat kapang ragi.</p>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg shadow-sm border border-slate-100">
+                                        <strong class="text-brand-green">Propionat:</strong>
+                                        <p class="text-[10px] text-slate-500 mt-0.5">Pencegah kapang yang handal dalam adonan roti basah yang difermentasikan oleh yeast ragi.</p>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg shadow-sm border border-slate-100">
+                                        <strong class="text-brand-blue">Nitrit & Nitrat:</strong>
+                                        <p class="text-[10px] text-slate-500 mt-0.5">Mencegah racun mematikan botulinum pada sosis/daging asap, sekaligus menjaga rona merah sosis.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700">
+                                <i class="fa-solid fa-circle-exclamation text-amber-500 mr-1"></i>
+                                <strong>Bahan Dilarang Mematikan:</strong> Jangan sekali-kali mencampur <strong>Formalin</strong> (untuk mayat/kayu) dan <strong>Boraks</strong> (pembersih/solder) ke dalam bakso atau tahu basah. Akumulasinya mengakibatkan kanker dan gagal ginjal akut!
+                            </div>
+                        </div>
+                    `;
+                case 4:
+                    return `
+                        <div class="space-y-4">
+                            <h4 class="font-bold text-slate-800 text-base">Pabrik Pemanis: Sukrosa, Sukralosa, & Stevia</h4>
+                            <p class="text-xs text-slate-600">Pemanis digunakan sebagai pengganti atau penyeimbang rasa manis alami tebu guna menekan asupan energi berlebih pada penderita obesitas dan diabetes melitus.</p>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-3.5 border border-slate-100 rounded-2xl bg-white shadow-sm space-y-2">
+                                    <h5 class="font-bold text-slate-800 text-xs">Pemanis Alami Rendah Kalori:</h5>
+                                    <p class="text-xs text-slate-500 leading-relaxed">
+                                        • <strong>Stevia:</strong> Ekstrak daun Stevia rebaudiana, manisnya 200x gula murni namun tanpa kalori!<br>
+                                        • <strong>Sorbitol & Xilitol (Poliol):</strong> Pemanis alkohol karbohidrat lambat serap yang memberikan sensasi dingin penyegar di mulut, umum dalam permen karet.
+                                    </p>
+                                </div>
+                                <div class="p-3.5 border border-slate-100 rounded-2xl bg-white shadow-sm space-y-2">
+                                    <h5 class="font-bold text-slate-800 text-xs">Pemanis Buatan (Sintetis) Populer:</h5>
+                                    <p class="text-xs text-slate-500 leading-relaxed">
+                                        • <strong>Aspartam:</strong> Manis 200x gula tebu, tidak tahan panas tinggi, berbahaya bagi pengidap penyakit genetik fenilketonuria.<br>
+                                        • <strong>Sukralosa:</strong> Manis luar biasa (600x gula tebu) dan sangat tahan panas tinggi pemanggangan.<br>
+                                        • <strong>Sakarin & Siklamat:</strong> Sangat manis namun meninggalkan rasa pahit bawaan logam.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 text-xs text-blue-900 flex items-center space-x-3">
+                                <i class="fa-solid fa-calculator text-2xl"></i>
+                                <div>
+                                    <strong>Konsep ADI (Acceptable Daily Intake):</strong>
+                                    <p class="text-[11px] mt-0.5">Batas konsumsi aman harian BTP dalam miligram per kilogram berat badan per hari harian selama seumur hidup tanpa efek toksisitas negatif.</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                case 5:
+                    return `
+                        <div class="space-y-4">
+                            <h4 class="font-bold text-slate-800 text-base">Dapur Penyedap: Rahasia Gurih Alami dan Sintetis</h4>
+                            <p class="text-xs text-slate-600">BTP penguat rasa (flavor enhancer) ditambahkan untuk memperkuat kelezatan aroma profil gurih gurih umami asli bahan makanan.</p>
+                            
+                            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-2xl">🍜</span>
+                                    <h5 class="font-bold text-slate-800 text-sm">Monosodium Glutamat (MSG)</h5>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    MSG diproduksi alami lewat proses fermentasi tetes tebu tebu (molasses) oleh bakteri <em>Corynebacterium glutamicum</em>. MSG melepaskan asam glutamat bebas yang memicu saraf reseptor umami pada kuncup lidah kita.
+                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
+                                    <strong class="text-emerald-800">Sinergisitas Nukleotida:</strong>
+                                    <p class="text-[11px] text-slate-600 mt-1">Garam nukleotida seperti <strong>Dinatrium Inosinat (IMP)</strong> dan <strong>Guanilat (GMP)</strong> jika digabung dengan MSG akan menghasilkan ledakan rasa gurih alami berlipat ganda.</p>
+                                </div>
+                                <div class="p-3 bg-amber-50 rounded-xl border border-amber-100">
+                                    <strong class="text-amber-800">Inovasi Alternatif Alami:</strong>
+                                    <p class="text-[11px] text-slate-600 mt-1">Produsen memanfaatkan ragi autolisis (Yeast Extract) serta bubuk jamur shitake kering kaya glutamat bebas alami guna mendapatkan klaim 'Non-MSG Tambahan'.</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                case 6:
+                    return `
+                        <div class="space-y-4">
+                            <h4 class="font-bold text-slate-800 text-base">Lab Pengemulsi, Pengental, & Penstabil Hidrokoloid</h4>
+                            <p class="text-xs text-slate-600">Sifat fisik makanan cair sangat dipengaruhi oleh kesatuan fasa air dan minyak serta viskositas suspensi bahan pangan.</p>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                                <div class="p-3 bg-white shadow-sm border border-slate-100 rounded-xl text-center space-y-1">
+                                    <span class="text-2xl">🥛</span>
+                                    <h5 class="font-bold text-slate-800">1. Pengemulsi</h5>
+                                    <p class="text-[10px] text-slate-500">Menstabilkan dispersi partikel air-minyak yang semestinya memisah. Contoh: <strong>Lesitin</strong> kuning telur dalam mayones.</p>
+                                </div>
+                                <div class="p-3 bg-white shadow-sm border border-slate-100 rounded-xl text-center space-y-1">
+                                    <span class="text-2xl">🍮</span>
+                                    <h5 class="font-bold text-slate-800">2. Pengental</h5>
+                                    <p class="text-[10px] text-slate-500">Meningkatkan viskositas agar adonan cair kental stabil. Contoh: <strong>Pektin</strong> kulit jeruk, <strong>CMC</strong> kayu selulosa.</p>
+                                </div>
+                                <div class="p-3 bg-white shadow-sm border border-slate-100 rounded-xl text-center space-y-1">
+                                    <span class="text-2xl">🍨</span>
+                                    <h5 class="font-bold text-slate-800">3. Penstabil</h5>
+                                    <p class="text-[10px] text-slate-500">Mencegah sineresis pemisahan cairan jeli. Contoh: <strong>Karagenan</strong> dan <strong>Agar-agar</strong> alga merah.</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-950">
+                                <strong>💡 Isu Kehalalan Krusial:</strong> <strong>Gelatin</strong> yang diekstrak dari kolagen hewan rawan berasal dari babi. Maka dari itu, industri kosmetik dan makanan di Indonesia wajib memprioritaskan sertifikasi kehalalan Gelatin atau beralih menggunakan alternatif rumput laut.
+                            </div>
+                        </div>
+                    `;
+                case 7:
+                    return `
+                        <div class="space-y-4">
+                            <h4 class="font-bold text-slate-800 text-base">Pusat Regulasi: BPOM, SNI, dan Codex Alimentarius</h4>
+                            <p class="text-xs text-slate-600">Segala penambahan BTP ke dalam makanan olahan wajib mematuhi ketentuan payung hukum resmi guna menjaga keselamatan konsumen.</p>
+                            
+                            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs">
+                                <h5 class="font-bold text-slate-800">Dasar Hukum Regulasi BTP:</h5>
+                                <div class="space-y-1.5 text-slate-600 leading-relaxed">
+                                    • <strong>BPOM (Badan Pengawas Obat & Makanan):</strong> Mengesahkan daftar BTP yang diizinkan dan menetapkan batas maksimal penggunaannya dalam mg/kg pangan di Indonesia.<br>
+                                    • <strong>SNI (Standar Nasional Indonesia):</strong> Memastikan pemenuhan standar mutu gizi industri, misal kewajiban iodisasi garam menggunakan KIO3.<br>
+                                    • <strong>Codex Alimentarius:</strong> Acuan perdagangan pangan antar negara bentukan FAO/WHO guna standarisasi BTP sedunia.
+                                </div>
+                            </div>
+
+                            <div class="p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-900">
+                                <strong>INS (International Numbering System):</strong> Setiap BTP legal diberi nomor kode registrasi internasional khusus (misal, INS 621 untuk MSG dan INS 330 untuk Asam Sitrat) guna keseragaman pelabelan lintas negara.
+                            </div>
+                        </div>
+                    `;
+                case 8:
+                    return `
+                        <div class="space-y-4">
+                            <h4 class="font-bold text-slate-800 text-base">Food Innovation Center: Tantangan Formulasi Kompetensi Utama</h4>
+                            <p class="text-xs text-slate-600">Kamu telah mencapai tingkat puncak! Di sini, seluruh ilmu pengetahuan BTP-mu diuji secara komprehensif lewat penyelesaian studi kasus kegagalan resep produk industri pangan.</p>
+                            
+                            <div class="p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-brand-orange/30 rounded-2xl space-y-2">
+                                <h5 class="font-bold text-brand-orange text-sm flex items-center space-x-2">
+                                    <i class="fa-solid fa-door-closed"></i>
+                                    <span>Simulasi Escape Room Pabrik:</span>
+                                </h5>
+                                <p class="text-xs text-slate-700 leading-relaxed">
+                                    Pintu ruangan laboratorium utama terkunci rapat akibat kerusakan mesin adonan otomatis. Untuk membuka pintu, kamu harus menyelesaikan beberapa tantangan berturut-turut terkait kecacatan fisik mayones, sosis berjamur, pemanis sirup mengkristal kasar, dan registrasi pelabelan produk inovatif.
+                                </p>
+                            </div>
+
+                            <div class="bg-emerald-950 text-emerald-100 p-3.5 rounded-xl text-xs font-semibold text-center">
+                                🚀 Jadilah Ahli Teknologi Pangan Berdedikasi Tinggi! Selesaikan tantangan ini untuk mencetak skor kelulusan tertinggimu!
+                            </div>
+                        </div>
+                    `;
+                default:
+                    return "";
+            }
+        }
+
+        // ==========================================
+        // 7. GAME ENGINE & INTERACTIVE TANTANGAN
+        // ==========================================
+        let gameTimer = null;
+        let gameTimeLeft = 30;
+        let currentGameQuestions = [];
+        let currentGameIndex = 0;
+        let gameScoreEarned = 0;
+        let gameCorrectAnswers = 0;
+        let currentDragItem = null;
+
+        function startChallenge(z) {
+            playSound('click');
+            currentGameIndex = 0;
+            gameScoreEarned = 0;
+            gameCorrectAnswers = 0;
+            
+            // Ambil bank soal khusus kategori zona tersebut
+            let qPool = [];
+            if (z === 1) qPool = [...questionDatabase.pengertian, ...questionDatabase.fungsi].slice(0, 10);
+            else if (z === 2) qPool = [...questionDatabase.pewarna].slice(0, 10);
+            else if (z === 3) qPool = [...questionDatabase.pengawet].slice(0, 10);
+            else if (z === 4) qPool = [...questionDatabase.pemanis].slice(0, 10);
+            else if (z === 5) qPool = [...questionDatabase.penyedap].slice(0, 10);
+            else if (z === 6) qPool = [...questionDatabase.emulsi].slice(0, 10);
+            else if (z === 7) qPool = [...questionDatabase.regulasi].slice(0, 10);
+            else if (z === 8) {
+                // Zona 8 mengambil sampel komparatif dari seluruh kategori studi kasus
+                qPool = [...questionDatabase.kasus].slice(0, 12);
+            }
+
+            // Acak pertanyaan dari pool
+            currentGameQuestions = shuffleArray(qPool);
+            
+            // Buka layover game
+            document.getElementById("screen-challenge").classList.remove("hidden");
+            loadGameQuestion();
+        }
+
+        function loadGameQuestion() {
+            if (currentGameIndex >= currentGameQuestions.length) {
+                finishZoneChallenge();
+                return;
+            }
+
+            // Atur Timer
+            clearInterval(gameTimer);
+            gameTimeLeft = 30; // 30 detik per soal
+            document.getElementById("game-timer-display").innerText = `${gameTimeLeft}s`;
+            gameTimer = setInterval(() => {
+                gameTimeLeft--;
+                document.getElementById("game-timer-display").innerText = `${gameTimeLeft}s`;
+                if (gameTimeLeft <= 0) {
+                    clearInterval(gameTimer);
+                    handleAnswerSubmit(null); // Anggap salah jika kehabisan waktu
+                }
+            }, 1000);
+
+            const q = currentGameQuestions[currentGameIndex];
+            const meta = getZoneMeta(gameState.currentZone);
+
+            document.getElementById("game-icon-display").innerText = meta.icon;
+            document.getElementById("game-title-display").innerText = `Tantangan Zona ${gameState.currentZone}: ${meta.title}`;
+            document.getElementById("game-subtitle-display").innerText = `Selesaikan soal demi kelayakan industri!`;
+            document.getElementById("game-progress-display").innerText = `${currentGameIndex + 1} / ${currentGameQuestions.length}`;
+
+            // Render Layout Game area based on question type
+            const playArea = document.getElementById("game-play-area");
+            playArea.innerHTML = "";
+
+            if (q.type === "tf") {
+                // Benar / Salah layout
+                document.getElementById("game-tip-display").innerText = "Tentukan apakah pernyataan di bawah ini BENAR atau SALAH sesuai materi.";
+                playArea.innerHTML = `
+                    <div class="max-w-xl text-center space-y-6">
+                        <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-700 text-base md:text-lg font-semibold leading-relaxed">
+                            "${q.text}"
+                        </div>
+                        <div class="flex gap-4 justify-center">
+                            <button onclick="handleAnswerSubmit('benar')" class="px-8 py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-lg rounded-2xl shadow-lg hover:shadow-emerald-600/20 transform hover:-translate-y-1 transition flex items-center space-x-2">
+                                <i class="fa-solid fa-circle-check text-xl"></i>
+                                <span>BENAR</span>
+                            </button>
+                            <button onclick="handleAnswerSubmit('salah')" class="px-8 py-4 bg-red-600 hover:bg-red-500 text-white font-extrabold text-lg rounded-2xl shadow-lg hover:shadow-red-600/20 transform hover:-translate-y-1 transition flex items-center space-x-2">
+                                <i class="fa-solid fa-circle-xmark text-xl"></i>
+                                <span>SALAH</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else if (q.type === "mc") {
+                // Multiple Choice layout
+                document.getElementById("game-tip-display").innerText = "Pilihlah salah satu jawaban yang paling tepat.";
+                
+                // Acak pilihan opsi jawaban
+                const shufOptions = shuffleArray([...q.options]);
+
+                let optHTML = "";
+                shufOptions.forEach((opt, idx) => {
+                    const charMap = ["A", "B", "C", "D"];
+                    optHTML += `
+                        <button onclick="handleAnswerSubmit('${opt}')" class="w-full text-left p-4 bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-brand-green rounded-2xl transition-all duration-200 flex items-center space-x-4 group">
+                            <span class="w-8 h-8 rounded-lg bg-slate-800 group-hover:bg-brand-green group-hover:text-white flex items-center justify-center font-black text-xs text-slate-400 transition">${charMap[idx]}</span>
+                            <span class="text-xs md:text-sm font-medium text-slate-200 group-hover:text-white">${opt}</span>
+                        </button>
+                    `;
+                });
+
+                playArea.innerHTML = `
+                    <div class="w-full max-w-2xl space-y-4">
+                        <div class="bg-slate-900/60 p-6 rounded-2xl border border-slate-700 text-sm md:text-base font-semibold leading-relaxed text-center">
+                            ${q.text}
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            ${optHTML}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Sembunyikan tombol submisi manual karena interaksi langsung mengirim jawaban
+            document.getElementById("btn-submit-game").classList.add("hidden");
+        }
+
+        function handleAnswerSubmit(userAns) {
+            clearInterval(gameTimer);
+            const q = currentGameQuestions[currentGameIndex];
+            const isCorrect = (userAns === q.answer);
+
+            // Simpan riwayat jawaban untuk evaluasi komprehensif di akhir
+            gameState.answers.push({
+                questionId: q.id,
+                category: getQuestionCategory(q.id),
+                isCorrect: isCorrect,
+                userAnswer: userAns,
+                correctAnswer: q.answer,
+                questionText: q.text || q.questionText || "Studi kasus BTP"
+            });
+
+            if (isCorrect) {
+                // Benar
+                playSound('success');
+                gameScoreEarned += 10;
+                gameCorrectAnswers++;
+                gameState.xp += 15;
+                gameState.coins += 5;
+                
+                // Cek Bonus waktu
+                if (gameTimeLeft > 20) {
+                    gameScoreEarned += 5; // Bonus waktu cepat
+                }
+
+                // Efek visual confetti kecil
+                confetti({
+                    particleCount: 20,
+                    spread: 40,
+                    origin: { y: 0.8 }
+                });
+            } else {
+                // Salah
+                playSound('wrong');
+                gameScoreEarned = Math.max(0, gameScoreEarned - 2);
+                gameState.lives--;
+
+                // Tampilkan penjelasan interaktif salah
+                alert(`Jawaban Salah!\n\nPenjelasan Ahli:\n${q.exp}`);
+
+                if (gameState.lives <= 0) {
+                    // Nyawa habis, ulang tantangan zona
+                    playSound('wrong');
+                    alert("⚠️ Waduh! Nyawa belajarmu telah habis. Kamu harus mengulangi tantangan zona ini dari awal!");
+                    gameState.lives = 3;
+                    gameState.coins = Math.max(0, gameState.coins - 5);
+                    saveGameState();
+                    document.getElementById("screen-challenge").classList.add("hidden");
+                    selectZone(gameState.currentZone); // Kembali ke halaman materi
+                    return;
+                }
+            }
+
+            // Cek Naik Level
+            const xpMax = gameState.level * 100;
+            if (gameState.xp >= xpMax) {
+                gameState.level++;
+                gameState.xp = 0;
+                playSound('level-up');
+                alert(`🎉 LUAR BIASA! Level kompetensimu meningkat ke Level ${gameState.level} - ${getProfileLevelTitle(gameState.level)}!`);
+            }
+
+            currentGameIndex++;
+            saveGameState();
+            loadGameQuestion();
+        }
+
+        function getProfileLevelTitle(lvl) {
+            const levelMap = {
+                1: "Pemula",
+                2: "Mengenal BTP",
+                3: "Mengenal Fungsi",
+                4: "Mengenal Produk",
+                5: "Mengenal Regulasi",
+                6: "Ahli BTP"
+            };
+            return levelMap[lvl] || "Ahli BTP Utama";
+        }
+
+        function getQuestionCategory(qId) {
+            if (qId <= 15) return "Pengertian BTP";
+            if (qId <= 35) return "Fungsi BTP";
+            if (qId <= 55) return "Jenis BTP";
+            if (qId <= 70) return "Zat Pengawet";
+            if (qId <= 85) return "Zat Pewarna";
+            if (qId <= 100) return "Zat Pemanis";
+            if (qId <= 110) return "Penyedap Rasa";
+            if (qId <= 120) return "Pengemulsi & Pengental";
+            if (qId <= 135) return "Regulasi Keamanan Pangan";
+            return "Studi Kasus Penerapan BTP";
+        }
+
+        // ==========================================
+        // 8. TANTANGAN SELESAI / REWARD SYSTEM
+        // ==========================================
+        function finishZoneChallenge() {
+            clearInterval(gameTimer);
+            document.getElementById("screen-challenge").classList.add("hidden");
+
+            // Tambah skor total
+            gameState.score += gameScoreEarned;
+
+            // Catat penyelesaian zona
+            const currentZ = gameState.currentZone;
+            if (!gameState.completedZones.includes(currentZ)) {
+                gameState.completedZones.push(currentZ);
+            }
+
+            // Buka zona berikutnya
+            const nextZ = currentZ + 1;
+            if (nextZ <= 8 && !gameState.unlockedZones.includes(nextZ)) {
+                gameState.unlockedZones.push(nextZ);
+                playSound('unlock');
+            }
+
+            // Cek Lencana Prestasi Baru
+            updateBadgeState();
+
+            // Sembunyikan tantangan, tampilkan modal reward
+            const rewardModal = document.getElementById("reward-modal");
+            document.getElementById("reward-title").innerText = `Zona ${currentZ} Selesai!`;
+            document.getElementById("reward-message").innerText = `Selamat! Kamu berhasil melewati uji kompetensi divisi dengan akurasi ${Math.round((gameCorrectAnswers/currentGameQuestions.length)*100)}%.`;
+            document.getElementById("reward-xp-gain").innerText = `+${gameCorrectAnswers * 15} XP`;
+            document.getElementById("reward-coins-gain").innerText = `+${gameCorrectAnswers * 5} Koin`;
+
+            // Efek Confetti Perayaan Hebat
+            confetti({
+                particleCount: 150,
+                spread: 80,
+                origin: { y: 0.6 }
+            });
+
+            rewardModal.classList.remove("hidden");
+
+            // Konfirmasi tombol reward
+            document.getElementById("btn-reward-confirm").onclick = function() {
+                rewardModal.classList.add("hidden");
+                
+                // Jika baru saja menyelesaikan zona terakhir (Zona 8) -> Menuju Evaluasi Akhir
+                if (currentZ === 8) {
+                    showFinalEvaluation();
+                } else {
+                    saveGameState();
+                }
+            };
+        }
+
+        function updateBadgeState() {
+            const count = gameState.completedZones.length;
+            if (count >= 8) gameState.badge = "master_btp";
+            else if (count >= 6) gameState.badge = "btp_expert";
+            else if (count >= 4) gameState.badge = "food_technologist";
+            else if (count >= 2) gameState.badge = "junior_scientist";
+            else gameState.badge = "explorer";
+        }
+
+        // ==========================================
+        // 9. EVALUASI AKHIR (DIAGNOSTIC REPORT)
+        // ==========================================
+        function showFinalEvaluation() {
+            document.getElementById("screen-map").classList.add("hidden");
+            document.getElementById("screen-evaluation").classList.remove("hidden");
+
+            // Ambil data-data analitik
+            const totalQuestions = gameState.answers.length;
+            const correctCount = gameState.answers.filter(a => a.isCorrect).length;
+            const wrongCount = totalQuestions - correctCount;
+            const accuracy = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 100;
+
+            document.getElementById("eval-score").innerText = gameState.score;
+            document.getElementById("eval-accuracy").innerText = `${accuracy}%`;
+            document.getElementById("eval-correct-wrong").innerText = `${correctCount} / ${wrongCount}`;
+
+            // Hitung elapsed time
+            const totalMinutes = Math.floor(gameState.elapsedTime / 60000);
+            const totalSeconds = Math.floor((gameState.elapsedTime % 60000) / 1000);
+            document.getElementById("eval-time").innerText = `${String(totalMinutes).padStart(2, '0')}:${String(totalSeconds).padStart(2, '0')}`;
+
+            // Atur Lencana Evaluasi
+            document.getElementById("eval-level").innerText = `Level ${gameState.level} - ${getProfileLevelTitle(gameState.level)}`;
+            document.getElementById("eval-badge-title").innerText = getBadgeTitle(gameState.badge);
+
+            // Rekomendasi berdasarkan tingkat kesalahan kategori
+            const categoriesMap = {};
+            gameState.answers.forEach(ans => {
+                if (!categoriesMap[ans.category]) {
+                    categoriesMap[ans.category] = { total: 0, correct: 0 };
+                }
+                categoriesMap[ans.category].total++;
+                if (ans.isCorrect) categoriesMap[ans.category].correct++;
+            });
+
+            const recList = document.getElementById("eval-recommendation-list");
+            recList.innerHTML = "";
+
+            let perfectCount = 0;
+            for (const cat in categoriesMap) {
+                const accuracyCat = Math.round((categoriesMap[cat].correct / categoriesMap[cat].total) * 100);
+                const item = document.createElement("div");
+                item.className = "p-3 rounded-xl border flex items-center justify-between gap-4 " + (accuracyCat >= 80 ? "bg-emerald-950/20 border-emerald-900/30" : "bg-red-950/20 border-red-900/30");
+                
+                let advise = "";
+                if (accuracyCat >= 80) {
+                    advise = `<span class="text-emerald-400"><i class="fa-solid fa-circle-check"></i> Kompetensi Baik</span>`;
+                    perfectCount++;
+                } else {
+                    advise = `<span class="text-red-400 font-bold"><i class="fa-solid fa-circle-exclamation animate-pulse"></i> Perlu Pendalaman</span>`;
+                }
+
+                item.innerHTML = `
+                    <div>
+                        <strong class="text-white">${cat}</strong>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Skor kebenaran kategori ini: ${accuracyCat}% (${categoriesMap[cat].correct}/${categoriesMap[cat].total})</div>
+                    </div>
+                    <div>${advise}</div>
+                `;
+                recList.appendChild(item);
+            }
+
+            if (perfectCount === Object.keys(categoriesMap).length && accuracy >= 80) {
+                const congrat = document.createElement("div");
+                congrat.className = "p-4 bg-gradient-to-r from-amber-500/10 to-brand-orange/10 border border-amber-500/30 rounded-2xl text-center text-brand-yellow font-black text-xs";
+                congrat.innerHTML = "🏆 KELULUSAN SEMPURNA! Kamu teruji layak menjadi Ahli Teknologi Pangan bersertifikat AgroFood Nusantara!";
+                recList.prepend(congrat);
+            }
+        }
+
+        function restartGame() {
+            playSound('click');
+            if (confirm("Ingin mengulangi petualangan dari awal untuk mendapatkan skor lebih tinggi?")) {
+                localStorage.removeItem("petualangan_btp_state_v1");
+                gameState = { ...DEFAULT_STATE };
+                gameState.startTime = Date.now();
+                saveGameState();
+                location.reload();
+            }
+        }
+
+        // ==========================================
+        // 10. UTILITIES / HELPERS
+        // ==========================================
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // ==========================================
+        // 11. INITIALIZATION ON WINDOW LOAD
+        // ==========================================
+        window.onload = function() {
+            loadGameState();
+        };
+    </script>
+</body>
+</html>
